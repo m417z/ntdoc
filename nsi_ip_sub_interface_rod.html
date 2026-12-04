@@ -45,20 +45,36 @@
 <pre class="ntdoc-code-pre"><code class="ntdoc-code"><span class="ntdoc-code-header language-cpp">#ifndef _NTNSI_H
 
 </span><span class="ntdoc-code-intro language-cpp">/**
- * The NSI_IP_SUB_INTERFACE_ROD structure is the read-only dynamic block of NsiIpObjectSubInterface: one value followed by
- * counters that tcpip!IpGetAllSubInterfaceParameters sums over the per-processor statistics. The counter meanings are unknown.
+ * The NSI_IP_SUB_INTERFACE_ROD structure is the read-only dynamic block of NsiIpObjectSubInterface.
+ * IpGetAllSubInterfaceParameters returns link status and sums the statistics, counting the shared processor-zero block once.
+ * The six 32-bit totals are summed from each per-processor statistics block at source offsets +0x40 through +0x54
+ * (tcpip!IpGetAllSubInterfaceParameters, 0x1400c3cff-0x1400c3d1d). netiohlp!NhpIpShowSubInterface and its message resource
+ * identify the fields at +0x28, +0x30, and +0x34..+0x3C. IppDiscardReceivedPackets increments the per-processor source at +0x44
+ * (the row&#x27;s +0x2C) for discard reason 5, which its callers use for undersized IPv4, IPv6, and ESP headers. The same branch
+ * increments the global InTruncatedPkts source counter. The netiohlp formatter omits the sub-interface count.
  */
 </span><span class="ntdoc-code-body language-cpp">typedef struct _NSI_IP_SUB_INTERFACE_ROD
 {
-    <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> Value;                            // Copied from the sub-interface (+0x60).
+    <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> LinkStatus;                       // Set by IppSetSubInterfaceLinkStatusUnderLock.
     <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> Reserved04;
-    <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> Counters08[4];
-    <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> Counters28[6];
-    <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> Counters40[4];
+    <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> InOctets;                       // Receive-path bytes after subtracting the link header.
+    <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> OutOctets;                      // Transmit-path bytes, adjusted for segmentation.
+    <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> InReceives;                     // Packets counted by the receive path.
+    <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> OutTransmits;                   // Packets counted by the transmit path.
+    <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> InHeaderErrors;                   // &quot;In Header Errors&quot; in netiohlp.
+    <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> InTruncatedPkts;                  // Counts receive discards with reason 5 (e.g. short IP/ESP headers and malformed IPv6 option data). Also counted in the global InTruncatedPkts total.
+    <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> InDiscards;                       // &quot;In Discards&quot; in netiohlp.
+    <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> FragOks;                          // &quot;Fragment Oks&quot; in netiohlp.
+    <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> FragFails;                        // &quot;Fragment Fails&quot; in netiohlp.
+    <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> FragCreates;                      // &quot;Fragment Creates&quot; in netiohlp.
+    <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> LsoSendCount;                   // Large-send offload submissions before segmentation.
+    <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> LsoOutOctets;                   // Octets accounted to large-send offload submissions.
+    <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> UsoSendCount;                   // UDP segmentation offload submissions before segmentation.
+    <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> UsoOutOctets;                   // Octets accounted to UDP segmentation offload submissions.
 } NSI_IP_SUB_INTERFACE_ROD, *PNSI_IP_SUB_INTERFACE_ROD;
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/f17fea75c1b8d7d4d022fc4244174d7e81e398d2/phnt/include/ntnsi.h#L4473">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/21dc994e06a21d4c805401705fcd4458a9468bc9/phnt/include/ntnsi.h#L5649">View code on GitHub</a></span></code></pre></div>
 </div>
 <div class="ntdoc-descriptions">
 <div class="ntdoc-description-title">

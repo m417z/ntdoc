@@ -51,19 +51,29 @@
  * \remarks DestinationAddress.ss_family must match the module and ProcessId must be the caller&#x27;s; a duplicate outstanding
  * request fails with STATUS_DUPLICATE_OBJECTID. SourceAddress may be unspecified; otherwise it must have the same family and
  * be a unicast address of this computer. Requests time out after 120 timer ticks.
+ *
+ * IP Helper generates RequestId by incrementing a 64-bit counter and uses it to match outstanding requests.
+ * Both synchronous and asynchronous InternalGetIPPhysicalInterfaceForDestination calls pass the key and ROD to
+ * <a href="nsigetallparameters" title="NTSYSAPI&#10;ULONG&#10;NTAPI&#10;NsiGetAllParameters(&#10;    _In_ NSI_STORE Store,&#10;    _In_ PNPI_MODULEID ModuleId,&#10;    _In_ NSI_OBJECT_ID ObjectId,&#10;    _In_reads_bytes_(KeySize) PVOID Key,&#10;    _In_ ULONG KeySize,&#10;    _Out_writes_bytes_opt_(ReadWriteBufferSize) PVOID ReadWriteBuffer,&#10;    _In_ ULONG ReadWriteBufferSize,&#10;    _Out_writes_bytes_opt_(DynamicBufferSize) PVOID DynamicBuffer,&#10;    _In_ ULONG DynamicBufferSize,&#10;    _Out_writes_bytes_opt_(StaticBufferSize) PVOID StaticBuffer,&#10;    _In_ ULONG StaticBufferSize&#10;    );">NsiGetAllParameters</a> with a NULL RW pointer and zero RW length. The action-3 <a href="nsisetallparameters" title="NTSYSAPI&#10;ULONG&#10;NTAPI&#10;NsiSetAllParameters(&#10;    _In_ NSI_STORE Store,&#10;    _In_ NSI_SET_ACTION Action,&#10;    _In_ PNPI_MODULEID ModuleId,&#10;    _In_ NSI_OBJECT_ID ObjectId,&#10;    _In_reads_bytes_opt_(KeySize) PVOID Key,&#10;    _In_ ULONG KeySize,&#10;    _In_reads_bytes_opt_(ReadWriteBufferSize) PVOID ReadWriteBuffer,&#10;    _In_ ULONG ReadWriteBufferSize&#10;    );">NsiSetAllParameters</a> call also
+ * omits the RW buffer. The provider registers an 8-byte RW block, which its GetAll and SetAll handlers ignore.
+ *
+ * In the real-next-hop inspection path, IppProcessPhysicalInterfaceRequest sets the ROD status to
+ * STATUS_CANT_WAIT if AllowPending is FALSE. Otherwise, it can call IppInspectQueryRealNextHopInterfaceInternal,
+ * which may pend the request.
  */
 </span><span class="ntdoc-code-body language-cpp">typedef struct _NSI_IP_TUNNEL_PHYSICAL_INTERFACE_KEY
 {
     SOCKADDR_STORAGE DestinationAddress;    // SOCKADDR_IN or SOCKADDR_IN6.
     SOCKADDR_STORAGE SourceAddress;         // SOCKADDR_IN or SOCKADDR_IN6; may be the unspecified address.
     NET_LUID InterfaceLuid;                 // Optional (0); constrains the route lookup to this interface.
-    <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> Reserved108;                    // Not read by the request processing.
+    <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> RequestId;                      // The low <a href="dword" title="typedef unsigned long DWORD;">DWORD</a> is XORed with ProcessId for hashing. The full value is compared.
     <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> ProcessId;                        // Must be the calling process ID.
-    <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> Reserved114;
+    BOOLEAN AllowPending;                   // IP Helper sets this for asynchronous requests.
+    <a href="uchar" title="typedef unsigned char UCHAR;">UCHAR</a> Reserved115[3];                   // Zeroed by IP Helper and included in the full-key comparison.
 } NSI_IP_TUNNEL_PHYSICAL_INTERFACE_KEY, *PNSI_IP_TUNNEL_PHYSICAL_INTERFACE_KEY;
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/f17fea75c1b8d7d4d022fc4244174d7e81e398d2/phnt/include/ntnsi.h#L4594">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/21dc994e06a21d4c805401705fcd4458a9468bc9/phnt/include/ntnsi.h#L5838">View code on GitHub</a></span></code></pre></div>
 </div>
 <div class="ntdoc-descriptions">
 <div class="ntdoc-description-title">

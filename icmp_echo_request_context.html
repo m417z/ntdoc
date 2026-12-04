@@ -48,21 +48,21 @@
  * The ICMP_ECHO_REQUEST_CONTEXT structure tracks one outstanding echo request on an ICMP handle until the
  * completion notification arrives. It holds the caller&#x27;s completion mechanism (event, or APC routine and context run on a
  * duplicated thread handle) and the reply buffer the notification is decoded into.
- * \remarks Mirrors the 0x48-byte block iphlpapi.dll!IcmpSendEcho2Ex allocates and links into <a href="icmp_handle_internal" title="typedef struct _ICMP_HANDLE_INTERNAL&#10;{&#10;    ULONG ProcessId;&#10;    BOOLEAN IsIpv4;&#10;    UCHAR Reserved0[3];              // alignment padding; nothing reads or writes it&#10;    CONST NPI_MODULEID* ModuleId;&#10;    RTL_CRITICAL_SECTION Lock;&#10;    LONG ActiveRequestCount;&#10;    ULONG Reserved1;                // alignment padding; nothing reads or writes it&#10;    LIST_ENTRY RequestList;&#10;} ICMP_HANDLE_INTERNAL, *PICMP_HANDLE_INTERNAL;">ICMP_HANDLE_INTERNAL</a>.RequestList.
+ * \remarks Mirrors the 0x48-byte block iphlpapi.dll!IcmpSendEcho2Ex allocates and links into <a href="icmp_handle_internal" title="typedef struct _ICMP_HANDLE_INTERNAL&#10;{&#10;    ULONG ProcessId;                    // Process that opened the ICMP handle.&#10;    BOOLEAN IsIpv4;                     // Non-zero for an IPv4 handle, zero for IPv6.&#10;    UCHAR Reserved0[3];                 // alignment padding; nothing reads or writes it&#10;    CONST NPI_MODULEID* ModuleId;&#10;    RTL_CRITICAL_SECTION Lock;          // Lock that protects the handle state and its request list.&#10;    LONG ActiveRequestCount;            // Number of echo requests in progress on the handle.&#10;    ULONG Reserved1;                    // alignment padding; nothing reads or writes it&#10;    LIST_ENTRY RequestList;             // Echo requests in progress on the handle.&#10;} ICMP_HANDLE_INTERNAL, *PICMP_HANDLE_INTERNAL;">ICMP_HANDLE_INTERNAL</a>.RequestList.
  */
 </span><span class="ntdoc-code-body language-cpp">typedef struct _ICMP_ECHO_REQUEST_CONTEXT
 {
-    HANDLE EventHandle;
-    HANDLE ThreadHandle;
-    <a href="pio_apc_routine" title="typedef IO_APC_ROUTINE* PIO_APC_ROUTINE;">PIO_APC_ROUTINE</a> ApcRoutine;
-    PVOID ApcContext;
-    PVOID ReplyBuffer;
-    <a href="io_status_block" title="typedef struct _IO_STATUS_BLOCK&#10;{&#10;    union&#10;    {&#10;        NTSTATUS Status;&#10;        PVOID Pointer;&#10;    } DUMMYUNIONNAME;&#10;    ULONG_PTR Information;&#10;} IO_STATUS_BLOCK, *PIO_STATUS_BLOCK;">IO_STATUS_BLOCK</a> IoStatusBlock;
-    <a href="list_entry" title="typedef struct _LIST_ENTRY LIST_ENTRY, *PLIST_ENTRY;">LIST_ENTRY</a> Link;
+    HANDLE EventHandle;                 // Event signaled when the echo request completes.
+    HANDLE ThreadHandle;                // Thread that submitted the echo request.
+    <a href="pio_apc_routine" title="typedef IO_APC_ROUTINE* PIO_APC_ROUTINE;">PIO_APC_ROUTINE</a> ApcRoutine;         // APC routine called on completion (asynchronous requests).
+    PVOID ApcContext;                   // Context passed to ApcRoutine.
+    PVOID ReplyBuffer;                  // Buffer that receives the echo reply.
+    <a href="io_status_block" title="typedef struct _IO_STATUS_BLOCK&#10;{&#10;    union&#10;    {&#10;        NTSTATUS Status;&#10;        PVOID Pointer;&#10;    } DUMMYUNIONNAME;&#10;    ULONG_PTR Information;&#10;} IO_STATUS_BLOCK, *PIO_STATUS_BLOCK;">IO_STATUS_BLOCK</a> IoStatusBlock;      // Status of the completed echo request.
+    <a href="list_entry" title="typedef struct _LIST_ENTRY LIST_ENTRY, *PLIST_ENTRY;">LIST_ENTRY</a> Link;                    // Link in the handle&#x27;s request list.
 } ICMP_ECHO_REQUEST_CONTEXT, *PICMP_ECHO_REQUEST_CONTEXT;
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/f17fea75c1b8d7d4d022fc4244174d7e81e398d2/phnt/include/ntnsi.h#L1230">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/21dc994e06a21d4c805401705fcd4458a9468bc9/phnt/include/ntnsi.h#L1996">View code on GitHub</a></span></code></pre></div>
 </div>
 <div class="ntdoc-descriptions">
 <div class="ntdoc-description-title">

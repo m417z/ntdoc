@@ -63,7 +63,7 @@
  * \sa <a target="_blank" href="https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-zwallocatevirtualmemory">https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-zwallocatevirtualmemory</a>
  * \remarks Use for private process storage, not section-backed views. BaseAddress and RegionSize are
  * captured in/out values; successful ordinary allocations return page-rounded size and zero-filled committed pages.
- * <a href="mem_reserve" title="#define MEM_RESERVE 0x00002000">MEM_RESERVE</a> retains address space without committing every page; release the original reservation with <a href="ntfreevirtualmemory" title="_Kernel_entry_&#10;NTSYSCALLAPI&#10;NTSTATUS&#10;NTAPI&#10;NtFreeVirtualMemory(&#10;    _In_ HANDLE ProcessHandle,&#10;    _Inout_ __drv_freesMem(Mem) PVOID *BaseAddress,&#10;    _Inout_ PSIZE_T RegionSize,&#10;    _In_ ULONG FreeType&#10;    );">NtFreeVirtualMemory</a>.
+ * <a href="mem_reserve" title="#define MEM_RESERVE 0x00002000 // Reserves a range of virtual address space without allocating physical storage or charging the commit limit.">MEM_RESERVE</a> retains address space without committing every page; release the original reservation with <a href="ntfreevirtualmemory" title="_Kernel_entry_&#10;NTSYSCALLAPI&#10;NTSTATUS&#10;NTAPI&#10;NtFreeVirtualMemory(&#10;    _In_ HANDLE ProcessHandle,&#10;    _Inout_ __drv_freesMem(Mem) PVOID *BaseAddress,&#10;    _Inout_ PSIZE_T RegionSize,&#10;    _In_ ULONG FreeType&#10;    );">NtFreeVirtualMemory</a>.
  */
 </span><span class="ntdoc-code-body language-cpp">_Kernel_entry_
 NTSYSCALLAPI
@@ -80,7 +80,7 @@ NtAllocateVirtualMemory(
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/f17fea75c1b8d7d4d022fc4244174d7e81e398d2/phnt/include/ntmmapi.h#L772">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/21dc994e06a21d4c805401705fcd4458a9468bc9/phnt/include/ntmmapi.h#L793">View code on GitHub</a></span></code></pre></div>
 <div class="ntdoc-code-element">
 <pre class="ntdoc-code-pre"><code class="ntdoc-code"><span class="ntdoc-code-header language-cpp">#ifndef _NTZWAPI_H
 
@@ -98,7 +98,7 @@ ZwAllocateVirtualMemory(
     );
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/f17fea75c1b8d7d4d022fc4244174d7e81e398d2/phnt/include/ntzwapi.h#L371">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/21dc994e06a21d4c805401705fcd4458a9468bc9/phnt/include/ntzwapi.h#L371">View code on GitHub</a></span></code></pre></div>
 <div class="ntdoc-code-element">
 <pre class="ntdoc-code-pre"><code class="ntdoc-code"><span class="ntdoc-code-header language-cpp">// ntifs.h
 
@@ -154,7 +154,7 @@ ZwAllocateVirtualMemory(
 <p>A bitmask containing flags that specify the type of allocation to be performed for the specified region of pages. The following table describes the most common flags. See <a rel="noopener" target="_blank" href="https://learn.microsoft.com/windows/win32/api/memoryapi/nf-memoryapi-virtualalloc"><strong>VirtualAlloc</strong></a> for a full list of possible flags and descriptions.</p>
 <blockquote>
 <p>[!NOTE]</p>
-<p>One of <a href="mem_commit" title="#define MEM_COMMIT 0x00001000">MEM_COMMIT</a>, <a href="mem_reset" title="#define MEM_RESET 0x00080000">MEM_RESET</a>, or <a href="mem_reserve" title="#define MEM_RESERVE 0x00002000">MEM_RESERVE</a> must be set.</p>
+<p>One of <a href="mem_commit" title="#define MEM_COMMIT 0x00001000 // Allocates physical storage (RAM or pagefile) and charges it against the commit limit for the pages in the range.">MEM_COMMIT</a>, <a href="mem_reset" title="#define MEM_RESET 0x00080000 // Indicates the data in the range is no longer of interest, so it need not be written to the pagefile. The pages are not decommitted.">MEM_RESET</a>, or <a href="mem_reserve" title="#define MEM_RESERVE 0x00002000 // Reserves a range of virtual address space without allocating physical storage or charging the commit limit.">MEM_RESERVE</a> must be set.</p>
 </blockquote>
 <table>
 <thead>
@@ -165,16 +165,16 @@ ZwAllocateVirtualMemory(
 </thead>
 <tbody>
 <tr>
-<td><a href="mem_commit" title="#define MEM_COMMIT 0x00001000">MEM_COMMIT</a></td>
+<td><a href="mem_commit" title="#define MEM_COMMIT 0x00001000 // Allocates physical storage (RAM or pagefile) and charges it against the commit limit for the pages in the range.">MEM_COMMIT</a></td>
 <td>The specified region of pages is to be committed.</td>
 </tr>
 <tr>
-<td><a href="mem_reserve" title="#define MEM_RESERVE 0x00002000">MEM_RESERVE</a></td>
+<td><a href="mem_reserve" title="#define MEM_RESERVE 0x00002000 // Reserves a range of virtual address space without allocating physical storage or charging the commit limit.">MEM_RESERVE</a></td>
 <td>The specified region of pages is to be reserved.</td>
 </tr>
 <tr>
-<td><a href="mem_reset" title="#define MEM_RESET 0x00080000">MEM_RESET</a></td>
-<td>Reset the state of the specified region so that if the pages are in paging file, they are discarded and pages of zeros are brought in. If the pages are in memory and modified, they are marked as not modified so that they will not be written out to the paging file. The contents are <em>not</em> zeroed. The <strong>Protect</strong> parameter is not used, but it must be set to a valid value. If <a href="mem_reset" title="#define MEM_RESET 0x00080000">MEM_RESET</a> is set, no other flag may be set.</td>
+<td><a href="mem_reset" title="#define MEM_RESET 0x00080000 // Indicates the data in the range is no longer of interest, so it need not be written to the pagefile. The pages are not decommitted.">MEM_RESET</a></td>
+<td>Reset the state of the specified region so that if the pages are in paging file, they are discarded and pages of zeros are brought in. If the pages are in memory and modified, they are marked as not modified so that they will not be written out to the paging file. The contents are <em>not</em> zeroed. The <strong>Protect</strong> parameter is not used, but it must be set to a valid value. If <a href="mem_reset" title="#define MEM_RESET 0x00080000 // Indicates the data in the range is no longer of interest, so it need not be written to the pagefile. The pages are not decommitted.">MEM_RESET</a> is set, no other flag may be set.</td>
 </tr>
 <tr>
 <td>Other MEM_<em>XXX</em> flags</td>
@@ -314,23 +314,23 @@ ZwAllocateVirtualMemory(
 </thead>
 <tbody>
 <tr>
-<td><a href="mem_commit" title="#define MEM_COMMIT 0x00001000">MEM_COMMIT</a></td>
-<td>The specified region of pages is to be committed. One of <a href="mem_commit" title="#define MEM_COMMIT 0x00001000">MEM_COMMIT</a>, <a href="mem_reset" title="#define MEM_RESET 0x00080000">MEM_RESET</a>, or <a href="mem_reserve" title="#define MEM_RESERVE 0x00002000">MEM_RESERVE</a> must be set.</td>
+<td><a href="mem_commit" title="#define MEM_COMMIT 0x00001000 // Allocates physical storage (RAM or pagefile) and charges it against the commit limit for the pages in the range.">MEM_COMMIT</a></td>
+<td>The specified region of pages is to be committed. One of <a href="mem_commit" title="#define MEM_COMMIT 0x00001000 // Allocates physical storage (RAM or pagefile) and charges it against the commit limit for the pages in the range.">MEM_COMMIT</a>, <a href="mem_reset" title="#define MEM_RESET 0x00080000 // Indicates the data in the range is no longer of interest, so it need not be written to the pagefile. The pages are not decommitted.">MEM_RESET</a>, or <a href="mem_reserve" title="#define MEM_RESERVE 0x00002000 // Reserves a range of virtual address space without allocating physical storage or charging the commit limit.">MEM_RESERVE</a> must be set.</td>
 </tr>
 <tr>
-<td><a href="mem_physical" title="#define MEM_PHYSICAL 0x00400000">MEM_PHYSICAL</a></td>
-<td>Allocate physical memory. This flag is solely for use with Address Windowing Extensions (AWE) memory. If <a href="mem_physical" title="#define MEM_PHYSICAL 0x00400000">MEM_PHYSICAL</a> is set, <a href="mem_reserve" title="#define MEM_RESERVE 0x00002000">MEM_RESERVE</a> must also be set, no other flags may be set, and <strong>Protect</strong> must be set to <a href="page_readwrite" title="#define PAGE_READWRITE 0x04 // Enables read-only or read/write access to the committed region of pages.">PAGE_READWRITE</a>.</td>
+<td><a href="mem_physical" title="#define MEM_PHYSICAL 0x00400000 // Allocates physical memory for use with Address Windowing Extensions (AWE). Requires MEM_RESERVE and no other flags.">MEM_PHYSICAL</a></td>
+<td>Allocate physical memory. This flag is solely for use with Address Windowing Extensions (AWE) memory. If <a href="mem_physical" title="#define MEM_PHYSICAL 0x00400000 // Allocates physical memory for use with Address Windowing Extensions (AWE). Requires MEM_RESERVE and no other flags.">MEM_PHYSICAL</a> is set, <a href="mem_reserve" title="#define MEM_RESERVE 0x00002000 // Reserves a range of virtual address space without allocating physical storage or charging the commit limit.">MEM_RESERVE</a> must also be set, no other flags may be set, and <strong>Protect</strong> must be set to <a href="page_readwrite" title="#define PAGE_READWRITE 0x04 // Enables read-only or read/write access to the committed region of pages.">PAGE_READWRITE</a>.</td>
 </tr>
 <tr>
-<td><a href="mem_reserve" title="#define MEM_RESERVE 0x00002000">MEM_RESERVE</a></td>
-<td>The specified region of pages is to be reserved. One of <a href="mem_commit" title="#define MEM_COMMIT 0x00001000">MEM_COMMIT</a>, <a href="mem_reset" title="#define MEM_RESET 0x00080000">MEM_RESET</a>, or <a href="mem_reserve" title="#define MEM_RESERVE 0x00002000">MEM_RESERVE</a> must be set.</td>
+<td><a href="mem_reserve" title="#define MEM_RESERVE 0x00002000 // Reserves a range of virtual address space without allocating physical storage or charging the commit limit.">MEM_RESERVE</a></td>
+<td>The specified region of pages is to be reserved. One of <a href="mem_commit" title="#define MEM_COMMIT 0x00001000 // Allocates physical storage (RAM or pagefile) and charges it against the commit limit for the pages in the range.">MEM_COMMIT</a>, <a href="mem_reset" title="#define MEM_RESET 0x00080000 // Indicates the data in the range is no longer of interest, so it need not be written to the pagefile. The pages are not decommitted.">MEM_RESET</a>, or <a href="mem_reserve" title="#define MEM_RESERVE 0x00002000 // Reserves a range of virtual address space without allocating physical storage or charging the commit limit.">MEM_RESERVE</a> must be set.</td>
 </tr>
 <tr>
-<td><a href="mem_reset" title="#define MEM_RESET 0x00080000">MEM_RESET</a></td>
-<td>Reset the state of the specified region so that if the pages are in paging file, they are discarded and pages of zeros are brought in. If the pages are in memory and modified, they are marked as not modified so that they will not be written out to the paging file. The contents are <em>not</em> zeroed. The <strong>Protect</strong> parameter is not used, but it must be set to a valid value. One of <a href="mem_commit" title="#define MEM_COMMIT 0x00001000">MEM_COMMIT</a>, <a href="mem_reset" title="#define MEM_RESET 0x00080000">MEM_RESET</a>, or <a href="mem_reserve" title="#define MEM_RESERVE 0x00002000">MEM_RESERVE</a> must be set; if <a href="mem_reset" title="#define MEM_RESET 0x00080000">MEM_RESET</a> is set, no other flag may be set.</td>
+<td><a href="mem_reset" title="#define MEM_RESET 0x00080000 // Indicates the data in the range is no longer of interest, so it need not be written to the pagefile. The pages are not decommitted.">MEM_RESET</a></td>
+<td>Reset the state of the specified region so that if the pages are in paging file, they are discarded and pages of zeros are brought in. If the pages are in memory and modified, they are marked as not modified so that they will not be written out to the paging file. The contents are <em>not</em> zeroed. The <strong>Protect</strong> parameter is not used, but it must be set to a valid value. One of <a href="mem_commit" title="#define MEM_COMMIT 0x00001000 // Allocates physical storage (RAM or pagefile) and charges it against the commit limit for the pages in the range.">MEM_COMMIT</a>, <a href="mem_reset" title="#define MEM_RESET 0x00080000 // Indicates the data in the range is no longer of interest, so it need not be written to the pagefile. The pages are not decommitted.">MEM_RESET</a>, or <a href="mem_reserve" title="#define MEM_RESERVE 0x00002000 // Reserves a range of virtual address space without allocating physical storage or charging the commit limit.">MEM_RESERVE</a> must be set; if <a href="mem_reset" title="#define MEM_RESET 0x00080000 // Indicates the data in the range is no longer of interest, so it need not be written to the pagefile. The pages are not decommitted.">MEM_RESET</a> is set, no other flag may be set.</td>
 </tr>
 <tr>
-<td><a href="mem_top_down" title="#define MEM_TOP_DOWN 0x00100000">MEM_TOP_DOWN</a></td>
+<td><a href="mem_top_down" title="#define MEM_TOP_DOWN 0x00100000 // Allocates the memory at the highest possible address within the range instead of the lowest.">MEM_TOP_DOWN</a></td>
 <td>The specified region should be created at the highest virtual address possible based on <strong>ZeroBits</strong>.</td>
 </tr>
 </tbody>
@@ -451,7 +451,7 @@ ZwAllocateVirtualMemory(
 <h3>*BaseAddress</h3>
 <p>If not zero, system tries to allocate virtual memory block on this virtual address. If BaseAddress is zero, system use first free virtual location.</p>
 <h3>AllocationType</h3>
-<p>Can be <code><a href="mem_reserve" title="#define MEM_RESERVE 0x00002000">MEM_RESERVE</a></code> or <code><a href="mem_commit" title="#define MEM_COMMIT 0x00001000">MEM_COMMIT</a></code>.</p>
+<p>Can be <code><a href="mem_reserve" title="#define MEM_RESERVE 0x00002000 // Reserves a range of virtual address space without allocating physical storage or charging the commit limit.">MEM_RESERVE</a></code> or <code><a href="mem_commit" title="#define MEM_COMMIT 0x00001000 // Allocates physical storage (RAM or pagefile) and charges it against the commit limit for the pages in the range.">MEM_COMMIT</a></code>.</p>
 <h3>Protect</h3>
 <p>One or combination of <code>PAGE_***</code> attributes.</p>
 <h1>Documented by</h1>

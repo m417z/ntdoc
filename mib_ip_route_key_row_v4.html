@@ -44,27 +44,39 @@
 <div class="ntdoc-code-element">
 <pre class="ntdoc-code-pre"><code class="ntdoc-code"><span class="ntdoc-code-header language-cpp">#ifndef _NTNSI_H
 
-</span><span class="ntdoc-code-intro language-cpp">/**
+</span><span class="ntdoc-code-intro language-cpp">//
+// NSI Parameter IDs
+//
+
+/**
+ * <a href="nsigetparameter" title="NTSYSAPI&#10;ULONG&#10;NTAPI&#10;NsiGetParameter(&#10;    _In_ NSI_STORE Store,&#10;    _In_ PNPI_MODULEID ModuleId,&#10;    _In_ NSI_OBJECT_ID ObjectId,&#10;    _In_reads_bytes_opt_(KeySize) PVOID Key,&#10;    _In_ ULONG KeySize,&#10;    _In_ NSI_PARAMETER_TYPE ParameterType,&#10;    _Out_writes_bytes_opt_(ParameterBufferSize) PVOID ParameterBuffer,&#10;    _In_ ULONG ParameterBufferSize,&#10;    _In_ ULONG ParameterOffset&#10;    );">NsiGetParameter</a> on an object whose provider registers no GetParameter handler (the IP objects below, and the NDIS
+ * session, job and current-thread compartment objects) is served by netio!<a href="nsigetparameterex" title="NTSYSAPI&#10;ULONG&#10;NTAPI&#10;NsiGetParameterEx(&#10;    _Inout_ PNSI_GET_PARAMETER_EX_REQUEST Request&#10;    );">NsiGetParameterEx</a> itself: it allocates the
+ * whole registered block, calls the provider&#x27;s GetAll handler for the requested parameter type and copies
+ * [offset, offset + length) out of it. Any offset works as long as offset + length does not exceed the registered block
+ * size (STATUS_INVALID_PARAMETER otherwise); there is no field-boundary check.
+ */
+
+/**
  * The MIB_IP_ROUTE_KEY_ROW_V4 structure is the key of an IPv4 unicast route (<a href="npi_ms_ipv4_moduleid" title="EXTERN_C CONST NPI_MODULEID NPI_MS_IPV4_MODULEID;          // IPv4 network layer module (tcpip.sys).">NPI_MS_IPV4_MODULEID</a>, NsiIpObjectRoute).
  */
 </span><span class="ntdoc-code-body language-cpp">typedef struct _MIB_IP_ROUTE_KEY_ROW_V4
 {
-    NET_IF_COMPARTMENT_ID CompartmentId;
+    NET_IF_COMPARTMENT_ID CompartmentId;    // Compartment that owns the route.
     union
     {
         <a href="in_addr" title="typedef struct in_addr&#10;{&#10;    union&#10;    {&#10;        struct { UCHAR s_b1, s_b2, s_b3, s_b4; } S_un_b;&#10;        struct { USHORT s_w1, s_w2; } S_un_w;&#10;        ULONG S_addr;&#10;    } S_un;&#10;#define s_addr  S_un.S_addr /* can be used for most tcp &amp; ip code */&#10;#define s_host  S_un.S_un_b.s_b2    // host on imp&#10;#define s_net   S_un.S_un_b.s_b1    // network&#10;#define s_imp   S_un.S_un_w.s_w2    // imp&#10;#define s_impno S_un.S_un_b.s_b4    // imp #&#10;#define s_lh    S_un.S_un_b.s_b3    // logical host&#10;} IN_ADDR, * PIN_ADDR, FAR* LPIN_ADDR;">IN_ADDR</a> DestinationPrefix;
         IPAddr DestinationPrefixValue;
     } DUMMYUNIONNAME;
-    <a href="uchar" title="typedef unsigned char UCHAR;">UCHAR</a> DestinationPrefixLength;
+    <a href="uchar" title="typedef unsigned char UCHAR;">UCHAR</a> DestinationPrefixLength;          // Length in bits of DestinationPrefix.
     <a href="uchar" title="typedef unsigned char UCHAR;">UCHAR</a> Reserved1[3];                     // alignment padding; nothing reads or writes it
     union
     {
-        <a href="in_addr" title="typedef struct in_addr&#10;{&#10;    union&#10;    {&#10;        struct { UCHAR s_b1, s_b2, s_b3, s_b4; } S_un_b;&#10;        struct { USHORT s_w1, s_w2; } S_un_w;&#10;        ULONG S_addr;&#10;    } S_un;&#10;#define s_addr  S_un.S_addr /* can be used for most tcp &amp; ip code */&#10;#define s_host  S_un.S_un_b.s_b2    // host on imp&#10;#define s_net   S_un.S_un_b.s_b1    // network&#10;#define s_imp   S_un.S_un_w.s_w2    // imp&#10;#define s_impno S_un.S_un_b.s_b4    // imp #&#10;#define s_lh    S_un.S_un_b.s_b3    // logical host&#10;} IN_ADDR, * PIN_ADDR, FAR* LPIN_ADDR;">IN_ADDR</a> SourcePrefix;                   // Source-specific route prefix (0.0.0.0/0 for ordinary routes).
+        <a href="in_addr" title="typedef struct in_addr&#10;{&#10;    union&#10;    {&#10;        struct { UCHAR s_b1, s_b2, s_b3, s_b4; } S_un_b;&#10;        struct { USHORT s_w1, s_w2; } S_un_w;&#10;        ULONG S_addr;&#10;    } S_un;&#10;#define s_addr  S_un.S_addr /* can be used for most tcp &amp; ip code */&#10;#define s_host  S_un.S_un_b.s_b2    // host on imp&#10;#define s_net   S_un.S_un_b.s_b1    // network&#10;#define s_imp   S_un.S_un_w.s_w2    // imp&#10;#define s_impno S_un.S_un_b.s_b4    // imp #&#10;#define s_lh    S_un.S_un_b.s_b3    // logical host&#10;} IN_ADDR, * PIN_ADDR, FAR* LPIN_ADDR;">IN_ADDR</a> SourcePrefix;               // Source-specific route prefix (0.0.0.0/0 for ordinary routes).
         IPAddr SourcePrefixValue;
     } DUMMYUNIONNAME2;
-    <a href="uchar" title="typedef unsigned char UCHAR;">UCHAR</a> SourcePrefixLength;
+    <a href="uchar" title="typedef unsigned char UCHAR;">UCHAR</a> SourcePrefixLength;               // Length in bits of SourcePrefix (0 for ordinary routes).
     <a href="uchar" title="typedef unsigned char UCHAR;">UCHAR</a> Reserved2[7];                     // alignment padding; nothing reads or writes it
-    NET_LUID InterfaceLuid;
+    NET_LUID InterfaceLuid;                 // Interface the route uses.
     NET_LUID SubInterfaceLuid;              // Sub-interface of the next hop.
     union
     {
@@ -75,7 +87,7 @@
 } MIB_IP_ROUTE_KEY_ROW_V4, *PMIB_IP_ROUTE_KEY_ROW_V4;
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/f17fea75c1b8d7d4d022fc4244174d7e81e398d2/phnt/include/ntnsi.h#L1959">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/21dc994e06a21d4c805401705fcd4458a9468bc9/phnt/include/ntnsi.h#L709">View code on GitHub</a></span></code></pre></div>
 </div>
 <div class="ntdoc-descriptions">
 <div class="ntdoc-description-title">
