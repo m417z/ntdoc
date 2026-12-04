@@ -56,6 +56,9 @@ AGGREGATE_KEYWORDS = ('struct', 'union', 'enum')
 # Statements of the form MACRO(...); which don't declare anything.
 NON_DECLARING_MACROS = ('C_ASSERT', 'static_assert', '_Static_assert', 'DEFINE_ENUM_FLAG_OPERATORS')
 
+# Macros which open and close an extern "C" block, so their definitions have unbalanced braces.
+LINKAGE_MACROS = ('EXTERN_C_START', 'EXTERN_C_END')
+
 CPP_FUNCTION_QUALIFIERS = ('noexcept', 'const', 'volatile', 'override', 'final')
 
 
@@ -263,7 +266,7 @@ def group_units(tokens: List[Token], filename: str) -> List[Unit]:
                 units.append(Unit(UnitKind.DIRECTIVE, [token], token.line, token.end_line))
                 continue
 
-            if token.kind == TokenKind.IDENT and token.text in ('EXTERN_C_START', 'EXTERN_C_END'):
+            if token.kind == TokenKind.IDENT and token.text in LINKAGE_MACROS:
                 units.append(Unit(UnitKind.LINKAGE, [token], token.line, token.end_line))
                 continue
 
@@ -619,7 +622,8 @@ def lint_header(path: Path) -> List[str]:
                     'define', 'undef', 'if', 'ifdef', 'ifndef', 'elif', 'else', 'endif', 'include', 'pragma'):
                 warnings.append(f'{location}: line continuation pulls the directive at line {prev.line + 1} into it')
 
-        if token.sub[0].text in ('define', 'if', 'elif') and not are_brackets_balanced(token.sub[1:]):
+        is_linkage_define = token.sub[0].text == 'define' and len(token.sub) > 1 and token.sub[1].text in LINKAGE_MACROS
+        if token.sub[0].text in ('define', 'if', 'elif') and not is_linkage_define and not are_brackets_balanced(token.sub[1:]):
             warnings.append(f'{location}: unbalanced brackets')
 
     return warnings
