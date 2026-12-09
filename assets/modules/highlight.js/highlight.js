@@ -1,6 +1,6 @@
 /*!
-  Highlight.js v11.11.1 (git: 08cb242e7d)
-  (c) 2006-2025 Josh Goebel <hello@joshgoebel.com> and other contributors
+  Highlight.js v11.12.0 (git: f7f7d3803b)
+  (c) 2006-2026 Josh Goebel <hello@joshgoebel.com> and other contributors
   License: BSD-3-Clause
  */
 var hljs = (function () {
@@ -474,14 +474,17 @@ var hljs = (function () {
     return match && match.index === 0;
   }
 
-  // BACKREF_RE matches an open parenthesis or backreference. To avoid
-  // an incorrect parse, it additionally matches the following:
-  // - [...] elements, where the meaning of parentheses and escapes change
-  // - other escape sequences, so we do not misparse escape sequences as
-  //   interesting elements
-  // - non-matching or lookahead parentheses, which do not capture. These
-  //   follow the '(' with a '?'.
-  const BACKREF_RE = /\[(?:[^\\\]]|\\.)*\]|\(\??|\\([1-9][0-9]*)|\\./;
+  // BACKREF_RE matches an open parenthesis or backreference. To avoid an
+  // incorrect parse, it also matches the constructs where the meaning of
+  // parentheses, escapes, or capture counting changes.
+  const BACKREF_RE = new RegExp(either(
+    /\[(?:[^\\\]]|\\.)*\]/, // a character class, inside which ( and \ lose their meaning
+    /\(\?<(?![=!])[^>]+>/, // a named capture group `(?<name>` (not a lookbehind `(?<=` / `(?<!`)
+    /\(\?'[^']+'/, // a named capture group `(?'name'`
+    /\(\??/, // an opening parenthesis, capturing or non-capturing / lookahead
+    /\\([1-9][0-9]*)/, // a backreference like `\1`
+    /\\./ // any other escape sequence
+  ));
 
   // **INTERNAL** Not intended for outside usage
   // join logically computes regexps.join(separator), but fixes the
@@ -516,7 +519,7 @@ var hljs = (function () {
           out += '\\' + String(Number(match[1]) + offset);
         } else {
           out += match[0];
-          if (match[0] === '(') {
+          if (match[0] === '(' || /^\(\?[<']/.test(match[0])) {
             numCaptures++;
           }
         }
@@ -1558,7 +1561,7 @@ var hljs = (function () {
     return mode;
   }
 
-  var version = "11.11.1";
+  var version = "11.12.0";
 
   class HTMLInjectionError extends Error {
     constructor(reason, html) {
@@ -2080,12 +2083,15 @@ var hljs = (function () {
           }
         }
 
-        // edge case for when illegal matches $ (end of line) which is technically
+        // edge case for when illegal matches $ (end of line/text) which is technically
         // a 0 width match but not a begin/end match so it's not caught by the
-        // first handler (when ignoreIllegals is true)
+        // first handler (when `ignoreIllegals` is true)
         if (match.type === "illegal" && lexeme === "") {
-          // advance so we aren't stuck in an infinite loop
-          modeBuffer += "\n";
+          if (match.index === codeToHighlight.length) ; else {
+            // matched literal `\n` (with `$`) so we must manually add the newline
+            // itself to the modeBuffer so it is not lost when we advance the cursor
+            modeBuffer += "\n";
+          }
           return 1;
         }
 
@@ -2604,7 +2610,7 @@ var hljs = (function () {
 
 })();
 if (typeof exports === 'object' && typeof module !== 'undefined') { module.exports = hljs; }
-/*! `c` grammar compiled for Highlight.js 11.11.1 */
+/*! `c` grammar compiled for Highlight.js 11.12.0 */
   (function(){
     var hljsGrammar = (function () {
   'use strict';
@@ -2632,11 +2638,53 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
     + ')';
 
 
+    // C11 <stdatomic.h> atomic type names. This is an explicit whitelist so that
+    // C11 atomic *functions* (atomic_init, atomic_store, atomic_load,
+    // atomic_fetch_add, ...) are not mistakenly highlighted as types. See #3837.
+    const ATOMIC_TYPES = regex.concat(/\batomic_/, regex.either(
+      'bool',
+      'char',
+      'schar',
+      'uchar',
+      'short',
+      'ushort',
+      'int',
+      'uint',
+      'long',
+      'ulong',
+      'llong',
+      'ullong',
+      'char16_t',
+      'char32_t',
+      'wchar_t',
+      'int_least8_t',
+      'uint_least8_t',
+      'int_least16_t',
+      'uint_least16_t',
+      'int_least32_t',
+      'uint_least32_t',
+      'int_least64_t',
+      'uint_least64_t',
+      'int_fast8_t',
+      'uint_fast8_t',
+      'int_fast16_t',
+      'uint_fast16_t',
+      'int_fast32_t',
+      'uint_fast32_t',
+      'int_fast64_t',
+      'uint_fast64_t',
+      'intptr_t',
+      'uintptr_t',
+      'size_t',
+      'ptrdiff_t',
+      'intmax_t',
+      'uintmax_t'
+    ), /\b/);
     const TYPES = {
       className: 'type',
       variants: [
         { begin: '\\b[a-z\\d_]*_t\\b' },
-        { match: /\batomic_[a-z]{3,6}\b/ }
+        { match: ATOMIC_TYPES }
       ]
 
     };
@@ -2658,9 +2706,13 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
           end: '\'',
           illegal: '.'
         },
+        // https://en.cppreference.com/w/cpp/language/string_literal
+        // a d-char-sequence never contains parentheses, backslashes or whitespace;
+        // quotes are excluded as well so the closing delimiter cannot swallow the
+        // quote that actually terminates the literal
         hljs.END_SAME_AS_BEGIN({
-          begin: /(?:u8?|U|L)?R"([^()\\ ]{0,16})\(/,
-          end: /\)([^()\\ ]{0,16})"/
+          begin: /(?:u8?|U|L)?R"([^()\\\s"]{0,16})\(/,
+          end: /\)([^()\\\s"]{0,16})"/
         })
       ]
     };
@@ -2676,6 +2728,32 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
       relevance: 0
     };  
     
+    // `#include` is the only preprocessor directive that takes an angle-bracket
+    // quoted header (`#include <header>`). Scoping that rule to `#include` keeps
+    // the greedy `<...>` match from eating a `>` that belongs to the body of
+    // another directive (e.g. `#define what do { cout << ">"; } while (0)`),
+    // which would otherwise leave an unbalanced `"` and break highlighting for
+    // the rest of the file. See issue #3505.
+    const PREPROCESSOR_INCLUDE = {
+      scope: 'meta',
+      begin: /#\s*include\b/,
+      end: /$/,
+      keywords: { keyword: 'include' },
+      contains: [
+        {
+          // the `\` at the end of a line signaling continuation
+          begin: /\\\n/,
+        },
+        STRINGS,
+        {
+          scope: 'string',
+          begin: /<.*?>/
+        },
+        C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE
+      ]
+    };
+
     const PREPROCESSOR = {
       className: 'meta',
       begin: /#\s*[a-z]+\b/,
@@ -2689,14 +2767,15 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
           relevance: 0
         },
         hljs.inherit(STRINGS, { className: 'string' }),
-        {
-          className: 'string',
-          begin: /<.*?>/
-        },
         C_LINE_COMMENT_MODE,
         hljs.C_BLOCK_COMMENT_MODE
       ]
     };
+
+    const PREPROCESSORS = [
+      PREPROCESSOR_INCLUDE,
+      PREPROCESSOR
+    ];
 
     const TITLE_MODE = {
       className: 'title',
@@ -2705,6 +2784,11 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
     };
 
     const FUNCTION_TITLE = regex.optional(NAMESPACE_RE) + hljs.IDENT_RE + '\\s*\\(';
+    // Bounded on purpose: an unbounded quantifier here consumes an arbitrarily
+    // long run of words, and when no function title follows it the engine retries
+    // the title at every token boundary of that run - quadratic in the size of
+    // the document.  See #4362.
+    const MAX_FUNCTION_TYPE_TOKENS = 12;
 
     const C_KEYWORDS = [
       "asm",
@@ -2805,7 +2889,7 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
     };
 
     const EXPRESSION_CONTAINS = [
-      PREPROCESSOR,
+      ...PREPROCESSORS,
       TYPES,
       C_LINE_COMMENT_MODE,
       hljs.C_BLOCK_COMMENT_MODE,
@@ -2845,7 +2929,7 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
     };
 
     const FUNCTION_DECLARATION = {
-      begin: '(' + FUNCTION_TYPE_RE + '[\\*&\\s]+)+' + FUNCTION_TITLE,
+      begin: '(' + FUNCTION_TYPE_RE + '[\\*&\\s]+){1,' + MAX_FUNCTION_TYPE_TOKENS + '}' + FUNCTION_TITLE,
       returnBegin: true,
       end: /[{;=]/,
       excludeEnd: true,
@@ -2901,7 +2985,7 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
         TYPES,
         C_LINE_COMMENT_MODE,
         hljs.C_BLOCK_COMMENT_MODE,
-        PREPROCESSOR
+        ...PREPROCESSORS
       ]
     };
 
@@ -2918,7 +3002,7 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
         FUNCTION_DECLARATION,
         EXPRESSION_CONTAINS,
         [
-          PREPROCESSOR,
+          ...PREPROCESSORS,
           {
             begin: hljs.IDENT_RE + '::',
             keywords: KEYWORDS
@@ -2946,7 +3030,7 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
 })();
 
     hljs.registerLanguage('c', hljsGrammar);
-  })();/*! `cpp` grammar compiled for Highlight.js 11.11.1 */
+  })();/*! `cpp` grammar compiled for Highlight.js 11.12.0 */
   (function(){
     var hljsGrammar = (function () {
   'use strict';
@@ -2995,9 +3079,13 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
           end: '\'',
           illegal: '.'
         },
+        // https://en.cppreference.com/w/cpp/language/string_literal
+        // a d-char-sequence never contains parentheses, backslashes or whitespace;
+        // quotes are excluded as well so the closing delimiter cannot swallow the
+        // quote that actually terminates the literal
         hljs.END_SAME_AS_BEGIN({
-          begin: /(?:u8?|U|L)?R"([^()\\ ]{0,16})\(/,
-          end: /\)([^()\\ ]{0,16})"/
+          begin: /(?:u8?|U|L)?R"([^()\\\s"]{0,16})\(/,
+          end: /\)([^()\\\s"]{0,16})"/
         })
       ]
     };
@@ -3010,12 +3098,12 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
           "[+-]?(?:" // Leading sign.
             // Decimal.
             + "(?:"
-              +"[0-9](?:'?[0-9])*\\.(?:[0-9](?:'?[0-9])*)?"
+              + "\\b[0-9](?:'?[0-9])*\\.(?:[0-9](?:'?[0-9])*)?"
               + "|\\.[0-9](?:'?[0-9])*"
             + ")(?:[Ee][+-]?[0-9](?:'?[0-9])*)?"
-            + "|[0-9](?:'?[0-9])*[Ee][+-]?[0-9](?:'?[0-9])*"
+            + "|\\b[0-9](?:'?[0-9])*[Ee][+-]?[0-9](?:'?[0-9])*"
             // Hexadecimal.
-            + "|0[Xx](?:"
+            + "|\\b0[Xx](?:"
               +"[0-9A-Fa-f](?:'?[0-9A-Fa-f])*(?:\\.(?:[0-9A-Fa-f](?:'?[0-9A-Fa-f])*)?)?"
               + "|\\.[0-9A-Fa-f](?:'?[0-9A-Fa-f])*"
             + ")[Pp][+-]?[0-9](?:'?[0-9])*"
@@ -3047,6 +3135,32 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
       relevance: 0
     };
 
+    // `#include` is the only preprocessor directive that takes an angle-bracket
+    // quoted header (`#include <header>`). Scoping that rule to `#include` keeps
+    // the greedy `<...>` match from eating a `>` that belongs to the body of
+    // another directive (e.g. `#define what do { cout << ">"; } while (0)`),
+    // which would otherwise leave an unbalanced `"` and break highlighting for
+    // the rest of the file. See issue #3505.
+    const PREPROCESSOR_INCLUDE = {
+      scope: 'meta',
+      begin: /#\s*include\b/,
+      end: /$/,
+      keywords: { keyword: 'include' },
+      contains: [
+        {
+          // the `\` at the end of a line signaling continuation
+          begin: /\\\n/,
+        },
+        STRINGS,
+        {
+          scope: 'string',
+          begin: /<.*?>/
+        },
+        C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE
+      ]
+    };
+
     const PREPROCESSOR = {
       className: 'meta',
       begin: /#\s*[a-z]+\b/,
@@ -3060,14 +3174,15 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
           relevance: 0
         },
         hljs.inherit(STRINGS, { className: 'string' }),
-        {
-          className: 'string',
-          begin: /<.*?>/
-        },
         C_LINE_COMMENT_MODE,
         hljs.C_BLOCK_COMMENT_MODE
       ]
     };
+
+    const PREPROCESSORS = [
+      PREPROCESSOR_INCLUDE,
+      PREPROCESSOR
+    ];
 
     const TITLE_MODE = {
       className: 'title',
@@ -3076,6 +3191,11 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
     };
 
     const FUNCTION_TITLE = regex.optional(NAMESPACE_RE) + hljs.IDENT_RE + '\\s*\\(';
+    // Bounded on purpose: an unbounded quantifier here consumes an arbitrarily
+    // long run of words, and when no function title follows it the engine retries
+    // the title at every token boundary of that run - quadratic in the size of
+    // the document.  See #4362.
+    const MAX_FUNCTION_TYPE_TOKENS = 12;
 
     // https://en.cppreference.com/w/cpp/keyword
     const RESERVED_KEYWORDS = [
@@ -3378,18 +3498,14 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
         _hint: FUNCTION_HINTS },
       begin: regex.concat(
         /\b/,
-        /(?!decltype)/,
-        /(?!if)/,
-        /(?!for)/,
-        /(?!switch)/,
-        /(?!while)/,
+        `(?!${RESERVED_KEYWORDS.join('|')})`,
         hljs.IDENT_RE,
         regex.lookahead(/(<[^<>]+>|)\s*\(/))
     };
 
     const EXPRESSION_CONTAINS = [
       FUNCTION_DISPATCH,
-      PREPROCESSOR,
+      ...PREPROCESSORS,
       CPP_PRIMITIVE_TYPES,
       C_LINE_COMMENT_MODE,
       hljs.C_BLOCK_COMMENT_MODE,
@@ -3430,7 +3546,7 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
 
     const FUNCTION_DECLARATION = {
       className: 'function',
-      begin: '(' + FUNCTION_TYPE_RE + '[\\*&\\s]+)+' + FUNCTION_TITLE,
+      begin: '(' + FUNCTION_TYPE_RE + '[\\*&\\s]+){1,' + MAX_FUNCTION_TYPE_TOKENS + '}' + FUNCTION_TITLE,
       returnBegin: true,
       end: /[{;=]/,
       excludeEnd: true,
@@ -3501,7 +3617,7 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
         CPP_PRIMITIVE_TYPES,
         C_LINE_COMMENT_MODE,
         hljs.C_BLOCK_COMMENT_MODE,
-        PREPROCESSOR
+        ...PREPROCESSORS
       ]
     };
 
@@ -3525,7 +3641,7 @@ if (typeof exports === 'object' && typeof module !== 'undefined') { module.expor
         FUNCTION_DISPATCH,
         EXPRESSION_CONTAINS,
         [
-          PREPROCESSOR,
+          ...PREPROCESSORS,
           { // containers: ie, `vector <int> rooms (9);`
             begin: '\\b(deque|list|queue|priority_queue|pair|stack|vector|map|set|bitset|multiset|multimap|unordered_map|unordered_set|unordered_multiset|unordered_multimap|array|tuple|optional|variant|function|flat_map|flat_set)\\s*<(?!<)',
             end: '>',
