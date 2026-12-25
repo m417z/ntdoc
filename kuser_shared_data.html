@@ -716,7 +716,32 @@
     // Extended processor state configuration (AMD64 and x86).
     //
 
-#if (PHNT_VERSION == PHNT_WINDOWS_11_24H2)
+#if (PHNT_VERSION &gt;= PHNT_WINDOWS_11_26H1)
+    //
+    // Since 26H1, XState is 0x10 bytes larger and takes the slot of
+    // FeatureConfigurationChangeStamp, which moved to the end of the structure.
+    // UserPointerAuthMask stays at 0x730.
+    //
+
+    XSTATE_CONFIGURATION XState;
+
+    <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> UserPointerAuthMask;
+
+    //
+    // Extended processor state configuration (ARM64). The reserved space for
+    // other architectures is not available for reuse.
+    //
+
+#if defined(_ARM64_)
+    XSTATE_CONFIGURATION XStateArm64;
+#else
+    <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> Reserved10[214];
+#endif
+
+    <a href="ksystem_time" title="typedef struct _KSYSTEM_TIME&#10;{&#10;    ULONG LowPart;&#10;    LONG High1Time;&#10;    LONG High2Time;&#10;} KSYSTEM_TIME, *PKSYSTEM_TIME;">KSYSTEM_TIME</a> FeatureConfigurationChangeStamp;
+    <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> Spare;
+#else
+#if (PHNT_VERSION &gt;= PHNT_WINDOWS_11_22H2)
     <a href="xstate_configuration_24h2" title="typedef struct _XSTATE_CONFIGURATION_24H2&#10;{&#10;    ULONG64 EnabledFeatures;&#10;    ULONG64 EnabledVolatileFeatures;&#10;    ULONG Size;&#10;    union&#10;    {&#10;        ULONG ControlFlags;&#10;        struct&#10;        {&#10;            ULONG OptimizedSave : 1;&#10;            ULONG CompactionEnabled : 1;&#10;            ULONG ExtendedFeatureDisable : 1;&#10;            ULONG ReservedControlFlags : 29;&#10;        } DUMMYSTRUCTNAME;&#10;    } DUMMYUNIONNAME;&#10;    XSTATE_FEATURE Features[64];&#10;    ULONG64 EnabledSupervisorFeatures;&#10;    ULONG64 AlignedFeatures;&#10;    ULONG AllFeatureSize;&#10;...">XSTATE_CONFIGURATION_24H2</a> XState;
 #else
     XSTATE_CONFIGURATION XState;
@@ -733,7 +758,7 @@
     //
 
 #if defined(_ARM64_)
-#if (PHNT_VERSION == PHNT_WINDOWS_11_24H2)
+#if (PHNT_VERSION &gt;= PHNT_WINDOWS_11_22H2)
     <a href="xstate_configuration_24h2" title="typedef struct _XSTATE_CONFIGURATION_24H2&#10;{&#10;    ULONG64 EnabledFeatures;&#10;    ULONG64 EnabledVolatileFeatures;&#10;    ULONG Size;&#10;    union&#10;    {&#10;        ULONG ControlFlags;&#10;        struct&#10;        {&#10;            ULONG OptimizedSave : 1;&#10;            ULONG CompactionEnabled : 1;&#10;            ULONG ExtendedFeatureDisable : 1;&#10;            ULONG ReservedControlFlags : 29;&#10;        } DUMMYSTRUCTNAME;&#10;    } DUMMYUNIONNAME;&#10;    XSTATE_FEATURE Features[64];&#10;    ULONG64 EnabledSupervisorFeatures;&#10;    ULONG64 AlignedFeatures;&#10;    ULONG AllFeatureSize;&#10;...">XSTATE_CONFIGURATION_24H2</a> XStateArm64;
 #else
     XSTATE_CONFIGURATION XStateArm64;
@@ -741,12 +766,13 @@
 #else
     <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> Reserved10[210];
 #endif
+#endif // PHNT_VERSION &gt;= PHNT_WINDOWS_11_26H1
 
 } KUSER_SHARED_DATA, *PKUSER_SHARED_DATA;
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/21dc994e06a21d4c805401705fcd4458a9468bc9/phnt/include/ntexapi.h#L10574">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/1283ddc8b2980fb4717a001438a8580987322fb6/phnt/include/ntexapi.h#L10671">View code on GitHub</a></span></code></pre></div>
 <div class="ntdoc-code-element">
 <pre class="ntdoc-code-pre"><code class="ntdoc-code"><span class="ntdoc-code-header language-cpp">// ntddk.h
 
@@ -2726,7 +2752,7 @@ It has been enriched with field offsets and five special sigils to help you quic
 <pre><code class="language-cpp">volatile <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> ActiveProcessorCount;
 </code></pre>
 <p><em>rare increments at runtime possible; 🐞 added &quot;volatile&quot;</em></p>
-<p>Number of [logical] processors in the system. Each SMT core counts as a separate processor. Field name is mildly confusing (and digging deeper only makes it worse). Value mirrors unexported <code>nt!KeNumberProcessors</code>; don't mistake it for the <em>exported</em> &quot;KeNumberProcessors&quot;, which is actually <code>nt!KeNumberProcessorsGroup0</code> variable (¿⸮?). Also don't mix it up with <code>nt!KeMaximumProcessors</code>🡖, nor with <code>nt!KeActiveProcessors</code> (set of <code><a href="kaffinity_ex" title="typedef struct _KAFFINITY_EX&#10;{&#10;    USHORT Count;&#10;    USHORT Size;&#10;    ULONG Reserved;&#10;    union&#10;    {&#10;        ULONG_PTR Bitmap[1];&#10;        ULONG_PTR StaticBitmap[32];&#10;    } DUMMYUNIONNAME;&#10;} KAFFINITY_EX, *PKAFFINITY_EX;">KAFFINITY_EX</a></code> masks). ⮞ TLDR: just drop &quot;Active&quot; from the name. Use 🡑UnparkedProcessorCount for count of CPUs actually running atm. Field set during boot. On some server SKUs you can add CPUs dynamically: on such systems this value may increase at runtime. But it will never decrease, and will never exceed <code>nt!KeMaximumProcessors</code> during current boot session. Absolute max # of processors: ws2022/win11: 0x800 (2048) [confirmed 24H2]; win10 22H2: 0x500 (1280).</p>
+<p>Number of [logical] processors in the system. Each SMT core counts as a separate processor. Field name is mildly confusing (and digging deeper only makes it worse). Value mirrors unexported <code>nt!KeNumberProcessors</code>; don't mistake it for the <em>exported</em> &quot;KeNumberProcessors&quot;, which is actually <code>nt!KeNumberProcessorsGroup0</code> variable (¿⸮?). Also don't mix it up with <code>nt!KeMaximumProcessors</code>🡖, nor with <code>nt!KeActiveProcessors</code> (set of <code><a href="kaffinity_ex" title="typedef struct _KAFFINITY_EX&#10;{&#10;    USHORT Count;&#10;    USHORT Size;&#10;    ULONG Reserved;&#10;    union&#10;    {&#10;        ULONG_PTR Bitmap[ANYSIZE_ARRAY];&#10;        ULONG_PTR StaticBitmap[KAFFINITY_EX_MAXIMUM_BITMAP];&#10;    } DUMMYUNIONNAME;&#10;} KAFFINITY_EX, *PKAFFINITY_EX;">KAFFINITY_EX</a></code> masks). ⮞ TLDR: just drop &quot;Active&quot; from the name. Use 🡑UnparkedProcessorCount for count of CPUs actually running atm. Field set during boot. On some server SKUs you can add CPUs dynamically: on such systems this value may increase at runtime. But it will never decrease, and will never exceed <code>nt!KeMaximumProcessors</code> during current boot session. Absolute max # of processors: ws2022/win11: 0x800 (2048) [confirmed 24H2]; win10 22H2: 0x500 (1280).</p>
 <h2><code>ActiveGroupCount</code></h2>
 <table>
 <thead>

@@ -67,9 +67,16 @@
  * not an armed-state indicator or a count of pending expirations.
  * \return <a href="ntstatus" title="typedef _Return_type_success_(return &gt;= 0) long NTSTATUS;">NTSTATUS</a>. STATUS_TIMER_RESUME_IGNORED (0x40000025) is informational:
  * the timer was set, but its wake request could not be honored.
- * \remarks Ordinary timers created by <a href="ntcreatetimer" title="_Kernel_entry_&#10;NTSYSCALLAPI&#10;NTSTATUS&#10;NTAPI&#10;NtCreateTimer(&#10;    _Out_ PHANDLE TimerHandle,&#10;    _In_ ACCESS_MASK DesiredAccess,&#10;    _In_opt_ PCOBJECT_ATTRIBUTES ObjectAttributes,&#10;    _In_ TIMER_TYPE TimerType&#10;    );">NtCreateTimer</a> are described here. Timer2/IR
- * compatibility paths have additional restrictions on callbacks, context and state
- * output; do not assume those object types support the complete ordinary-timer contract.
+ * \remarks In the x64 implementation, the ordinary path (ExpSetTimerObject) and
+ * the Timer2-compatible path (ExpSetTimerObject2) both calculate relative due
+ * times from biased interrupt time. Both interpret absolute due times against
+ * UTC system time and convert them to interrupt-time queue deadlines. The
+ * kernel adjusts pending absolute timers when system time changes.
+ * On a DRIPS exit that triggers rebasing, ordinary relative timers and non-IR
+ * Timer2 relative timers have their deadlines moved forward by the recorded
+ * idle interval, so that interval does not consume the remaining delay. The
+ * relative IR timer path skips that adjustment and counts the interval.
+ * Timer2/IR objects have additional restrictions on callbacks, context and state output.
  */
 </span><span class="ntdoc-code-body language-cpp">_Kernel_entry_
 NTSYSCALLAPI
@@ -87,7 +94,7 @@ NtSetTimer(
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/21dc994e06a21d4c805401705fcd4458a9468bc9/phnt/include/ntexapi.h#L1390">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/1283ddc8b2980fb4717a001438a8580987322fb6/phnt/include/ntexapi.h#L1399">View code on GitHub</a></span></code></pre></div>
 <div class="ntdoc-code-element">
 <pre class="ntdoc-code-pre"><code class="ntdoc-code"><span class="ntdoc-code-header language-cpp">#ifndef _NTZWAPI_H
 
@@ -106,7 +113,7 @@ ZwSetTimer(
     );
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/21dc994e06a21d4c805401705fcd4458a9468bc9/phnt/include/ntzwapi.h#L4941">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/1283ddc8b2980fb4717a001438a8580987322fb6/phnt/include/ntzwapi.h#L4941">View code on GitHub</a></span></code></pre></div>
 </div>
 <div class="ntdoc-descriptions">
 <div class="ntdoc-description-title">

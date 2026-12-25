@@ -242,7 +242,7 @@
     //
     // Reserved for GDI (Win32k).
     //
-    <a href="gdi_teb_batch" title="typedef struct _GDI_TEB_BATCH&#10;{&#10;    ULONG Offset : 30;&#10;    ULONG InProcessing : 1;&#10;    ULONG HasRenderingCommand : 1;&#10;    ULONG_PTR HDC;&#10;    ULONG Buffer[GDI_BATCH_BUFFER_SIZE];&#10;} GDI_TEB_BATCH, *PGDI_TEB_BATCH;">GDI_TEB_BATCH</a> GdiTebBatch;
+    <a href="gdi_teb_batch" title="typedef struct _GDI_TEB_BATCH&#10;{&#10;#if (PHNT_VERSION &gt;= PHNT_WINDOWS_11_24H2)&#10;    ULONG Offset : 30;&#10;    ULONG InProcessing : 1;&#10;    ULONG HasRenderingCommand : 1;&#10;#elif (PHNT_VERSION &gt;= PHNT_WINDOWS_8_1)&#10;    ULONG Offset : 31;&#10;    ULONG HasRenderingCommand : 1;&#10;#else&#10;    ULONG Offset;&#10;#endif&#10;    ULONG_PTR HDC;&#10;    ULONG Buffer[GDI_BATCH_BUFFER_SIZE];&#10;} GDI_TEB_BATCH, *PGDI_TEB_BATCH;">GDI_TEB_BATCH</a> GdiTebBatch;
     <a href="client_id" title="typedef struct _CLIENT_ID&#10;{&#10;    HANDLE UniqueProcess;&#10;    HANDLE UniqueThread;&#10;} CLIENT_ID, *PCLIENT_ID;">CLIENT_ID</a> RealClientId;
     HANDLE GdiCachedProcessHandle;
     <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> GdiClientPID;
@@ -490,7 +490,16 @@
     union
     {
         <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> CrossTebFlags;
+#if defined(_AMD64_) &amp;&amp; !defined(_M_ARM64EC) &amp;&amp; PHNT_VERSION == PHNT_WINDOWS_11_27H2
+        struct
+        {
+            <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> LoaderWait : 1;
+            <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> LoadOwner : 1;
+            <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> SpareCrossTebBits : 14;
+        };
+#else
         <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> SpareCrossTebBits : 16;
+#endif
     };
 
     //
@@ -513,7 +522,11 @@
             <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> RtlExceptionAttached : 1;
             <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> InitialThread : 1;           // Indicates if the thread is the initial thread of the process.
             <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> SessionAware : 1;
+#if defined(_AMD64_) &amp;&amp; !defined(_M_ARM64EC) &amp;&amp; PHNT_VERSION == PHNT_WINDOWS_11_27H2
+            <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> UnusedBit : 1;
+#else
             <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> LoadOwner : 1;               // Indicates if the thread is the owner of the process loader lock.
+#endif
             <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> LoaderWorker : 1;
             <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> SkipLoaderInit : 1;
             <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> SkipFileAPIBrokering : 1;
@@ -607,12 +620,15 @@
     //
     // Reserved.
     //
+#if !(defined(_AMD64_) &amp;&amp; !defined(_M_ARM64EC) &amp;&amp; PHNT_VERSION &gt;= PHNT_WINDOWS_11 &amp;&amp; PHNT_VERSION &lt; PHNT_WINDOWS_11_24H2)
     PVOID SchedulerSharedDataSlot; // since 24H2
 
     //
     // Reserved.
     //
+#if !(defined(_AMD64_) &amp;&amp; !defined(_M_ARM64EC) &amp;&amp; PHNT_VERSION &gt;= PHNT_WINDOWS_11_26H1 &amp;&amp; PHNT_VERSION &lt;= PHNT_WINDOWS_11_27H2)
     PVOID HeapWalkContext;
+#endif
 
     //
     // The primary processor group affinity of the thread.
@@ -623,10 +639,11 @@
     // Read-copy-update (RCU) synchronization context.
     //
     <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> Rcu[2];
+#endif
 } TEB, *PTEB;
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/21dc994e06a21d4c805401705fcd4458a9468bc9/phnt/include/ntpebteb.h#L1231">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/1283ddc8b2980fb4717a001438a8580987322fb6/phnt/include/ntpebteb.h#L1244">View code on GitHub</a></span></code></pre></div>
 <div class="ntdoc-code-element">
 <pre class="ntdoc-code-pre"><code class="ntdoc-code"><span class="ntdoc-code-header language-cpp">// winternl.h
 
