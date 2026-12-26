@@ -53,18 +53,15 @@
  * Last transaction-handle close before commit rolls back the active transaction; closing a participating key
  * handle is not a commit.
  * \param DesiredAccess Nonzero requested rights. Query uses 0x1, set uses 0x2, enlistment uses 0x4, commit
- * uses 0x8 and rollback uses 0x10. The synchronous commit/rollback entries additionally require SYNCHRONIZE
- * (0x100000).
+ * uses 0x8 and rollback uses 0x10. The synchronous commit/rollback entries additionally require SYNCHRONIZE (0x100000).
  * \param ObjectAttributes Optional Object Manager attributes/security, or NULL.
  * \param Uow Optional GUID; NULL requests an automatically generated UOW identifier. Query
  * TransactionBasicInformation to obtain it for <a href="ntopentransaction" title="_Kernel_entry_&#10;NTSYSCALLAPI&#10;NTSTATUS&#10;NTAPI&#10;NtOpenTransaction(&#10;    _Out_ PHANDLE TransactionHandle,&#10;    _In_ ACCESS_MASK DesiredAccess,&#10;    _In_opt_ POBJECT_ATTRIBUTES ObjectAttributes,&#10;    _In_ LPGUID Uow,&#10;    _In_opt_ HANDLE TmHandle&#10;    );">NtOpenTransaction</a>. The native user-mode capture checks a
  * supplied GUID for 4-byte alignment.
  * \param TmHandle Optional manager handle. Use NULL for ordinary user-mode creation: the tm.sys entry rejects
- * any non-NULL manager for a user-mode caller. Kernel-mode manager association follows a separate
- * access-checked path.
+ * any non-NULL manager for a user-mode caller. Kernel-mode manager association follows a separate access-checked path.
  * \param CreateOptions Creation flags. The entry admits only 0 or TRANSACTION_DO_NOT_PROMOTE (0x1); other
- * bits return STATUS_INVALID_PARAMETER. Accepted creation options do not imply support for every promotion or
- * resource-manager operation.
+ * bits return STATUS_INVALID_PARAMETER. Accepted creation options do not imply support for every promotion or resource-manager operation.
  * \param IsolationLevel Reserved by the public contract; pass 0.
  * \param IsolationFlags Reserved by the public contract; pass 0.
  * \param Timeout Optional transaction expiration time, not a timeout on this creation call. Units are 100 ns:
@@ -80,8 +77,10 @@
  * \sa <a target="_blank" href="https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-zwcreatetransaction">https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-zwcreatetransaction</a>
  * \remarks On the tm.sys entry, a user-mode caller must pass NULL for TmHandle; a non-NULL handle returns
  * STATUS_INVALID_PARAMETER even when it refers to a valid owned transaction manager. The kernel-mode path has
- * separate support for an explicit manager. Resource-manager ownership is selected separately when creating
- * an enlistment.
+ * separate support for an explicit manager. Resource-manager ownership is selected separately when creating an enlistment.
+ * \remarks On the inspected build, KTM passes the stored timeout to <a href="kesettimer" title="BOOLEAN KeSetTimer(&#10;  [in, out]      PKTIMER       Timer,&#10;  [in]           LARGE_INTEGER DueTime,&#10;  [in, optional] PKDPC         Dpc&#10;);">KeSetTimer</a> to
+ * schedule rollback. Negative due times use biased interrupt time and positive
+ * due times use NT system time.
  */
 </span><span class="ntdoc-code-body language-cpp">_Kernel_entry_
 NTSYSCALLAPI
@@ -101,7 +100,7 @@ NtCreateTransaction(
     );
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/1283ddc8b2980fb4717a001438a8580987322fb6/phnt/include/nttmapi.h#L226">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/0a57c888923fabcd6d990075919c0e68fe1fadc6/phnt/include/nttmapi.h#L225">View code on GitHub</a></span></code></pre></div>
 <div class="ntdoc-code-element">
 <pre class="ntdoc-code-pre"><code class="ntdoc-code"><span class="ntdoc-code-header language-cpp">#ifndef _NTZWAPI_H
 
@@ -123,7 +122,7 @@ ZwCreateTransaction(
     );
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/1283ddc8b2980fb4717a001438a8580987322fb6/phnt/include/ntzwapi.h#L1600">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/0a57c888923fabcd6d990075919c0e68fe1fadc6/phnt/include/ntzwapi.h#L1600">View code on GitHub</a></span></code></pre></div>
 <div class="ntdoc-code-element">
 <pre class="ntdoc-code-pre"><code class="ntdoc-code"><span class="ntdoc-code-header language-cpp">// wdm.h
 

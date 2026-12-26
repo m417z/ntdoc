@@ -49,7 +49,7 @@
 #if (PHNT_MODE != PHNT_MODE_KERNEL)
 
 </span><span class="ntdoc-code-intro language-cpp">/**
- * Waits on an array of signed 32-bit handle values. The x64 kernel sign-extends
+ * Waits on an array of signed 32-bit handle values. The 64-bit kernel sign-extends
  * each <a href="long" title="typedef long LONG;">LONG</a> into its native handle array and uses the same dispatcher path as
  * <a href="ntwaitformultipleobjects" title="_Kernel_entry_&#10;NTSYSCALLAPI&#10;NTSTATUS&#10;NTAPI&#10;NtWaitForMultipleObjects(&#10;    _In_ ULONG Count,&#10;    _In_reads_(Count) HANDLE Handles[],&#10;    _In_ WAIT_TYPE WaitType,&#10;    _In_ BOOLEAN Alertable,&#10;    _In_opt_ PLARGE_INTEGER Timeout&#10;    );">NtWaitForMultipleObjects</a>. The WoW64 <a href="ntwaitformultipleobjects" title="_Kernel_entry_&#10;NTSYSCALLAPI&#10;NTSTATUS&#10;NTAPI&#10;NtWaitForMultipleObjects(&#10;    _In_ ULONG Count,&#10;    _In_reads_(Count) HANDLE Handles[],&#10;    _In_ WAIT_TYPE WaitType,&#10;    _In_ BOOLEAN Alertable,&#10;    _In_opt_ PLARGE_INTEGER Timeout&#10;    );">NtWaitForMultipleObjects</a> thunk calls this
  * native entry; its name does not mean that the array contains 64-bit HANDLEs.
@@ -65,11 +65,13 @@
  * the selected index added to STATUS_WAIT_0 or STATUS_ABANDONED_WAIT_0 (0x80);
  * WaitAll returns 0 or STATUS_ABANDONED (0x80) without an index. Timeout (0x102)
  * and APC/alert interruption (0xC0/0x101) are not evidence of acquisition.
- * \remarks Invalid Count/WaitType return STATUS_INVALID_PARAMETER_1/_3 on x64. WaitAll rejects duplicate underlying objects
+ * \remarks Invalid Count/WaitType return STATUS_INVALID_PARAMETER_1/_3. WaitAll rejects duplicate underlying objects
  * with STATUS_INVALID_PARAMETER_MIX and does not partially consume signals on timeout.
  * See <a href="ntwaitformultipleobjects" title="_Kernel_entry_&#10;NTSYSCALLAPI&#10;NTSTATUS&#10;NTAPI&#10;NtWaitForMultipleObjects(&#10;    _In_ ULONG Count,&#10;    _In_reads_(Count) HANDLE Handles[],&#10;    _In_ WAIT_TYPE WaitType,&#10;    _In_ BOOLEAN Alertable,&#10;    _In_opt_ PLARGE_INTEGER Timeout&#10;    );">NtWaitForMultipleObjects</a> for access checks and object restrictions. Native x64
  * invocation and the WoW64 forwarding path were checked separately; do not assume
  * every architecture exposes a separate user-mode export with this name.
+ * \remarks The dispatcher accounts for negative relative timeouts using unbiased interrupt time.
+ * Positive absolute deadlines use NT system time.
  */
 </span><span class="ntdoc-code-body language-cpp">_Kernel_entry_
 NTSYSCALLAPI
@@ -85,7 +87,7 @@ NtWaitForMultipleObjects32(
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/1283ddc8b2980fb4717a001438a8580987322fb6/phnt/include/ntobapi.h#L501">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/0a57c888923fabcd6d990075919c0e68fe1fadc6/phnt/include/ntobapi.h#L575">View code on GitHub</a></span></code></pre></div>
 <div class="ntdoc-code-element">
 <pre class="ntdoc-code-pre"><code class="ntdoc-code"><span class="ntdoc-code-header language-cpp">#ifndef _NTZWAPI_H
 
@@ -102,7 +104,7 @@ ZwWaitForMultipleObjects32(
     );
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/1283ddc8b2980fb4717a001438a8580987322fb6/phnt/include/ntzwapi.h#L5386">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/0a57c888923fabcd6d990075919c0e68fe1fadc6/phnt/include/ntzwapi.h#L5423">View code on GitHub</a></span></code></pre></div>
 </div>
 <div class="ntdoc-descriptions">
 <div class="ntdoc-description-title">

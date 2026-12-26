@@ -59,7 +59,11 @@
      * First index: QoS bucket (<a href="process_energy_values_qos_index" title="typedef enum _PROCESS_ENERGY_VALUES_QOS_INDEX&#10;{&#10;    // Foreground / High QoS — threads running at foreground or high quality-of-service priority.&#10;    ProcessEnergyValuesQoSHighForeground = 0,&#10;    // Above-normal — threads running at above-normal priority.&#10;    ProcessEnergyValuesQoSAboveNormal = 1,&#10;    // Normal — threads running at normal priority.&#10;    ProcessEnergyValuesQoSNormal = 2,&#10;    // Background / Low QoS — threads running at background or low quality-of-service priority.&#10;    ProcessEnergyValuesQoSLowBackground = 3,&#10;    // The maximum number of QoS buckets.&#10;    ProcessEnergyValuesQoSMax = 4&#10;} PROCESS_ENERGY_VALUES_QOS_INDEX, *PPROCESS_ENERGY_VALUES_QOS_INDEX;">PROCESS_ENERGY_VALUES_QOS_INDEX</a>).
      * Second index: cycle type — user [0] or kernel [1] (<a href="process_energy_values_cycle_type_index" title="typedef enum _PROCESS_ENERGY_VALUES_CYCLE_TYPE_INDEX&#10;{&#10;    // User-mode cycles accumulated by threads in this QoS bucket.&#10;    ProcessEnergyValuesCycleTypeUser = 0,&#10;    // Kernel-mode cycles accumulated by threads in this QoS bucket.&#10;    ProcessEnergyValuesCycleTypeKernel = 1,&#10;    // The maximum number of cycle types.&#10;    ProcessEnergyValuesCycleTypeMax = 2&#10;} PROCESS_ENERGY_VALUES_CYCLE_TYPE_INDEX, *PPROCESS_ENERGY_VALUES_CYCLE_TYPE_INDEX;">PROCESS_ENERGY_VALUES_CYCLE_TYPE_INDEX</a>).
      */
+#if defined(_AMD64_) &amp;&amp; !defined(_M_ARM64EC) &amp;&amp; PHNT_VERSION &gt;= PHNT_WINDOWS_10 &amp;&amp; PHNT_VERSION &lt; PHNT_WINDOWS_10_RS2
+    <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> Cycles[4][ProcessEnergyValuesCycleTypeMax];
+#else
     <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> Cycles[ProcessEnergyValuesQoSMax][ProcessEnergyValuesCycleTypeMax];
+#endif
     /**
      * Energy consumed by disk I/O, in arbitrary energy units.
      */
@@ -80,6 +84,35 @@
      * Total bytes transmitted and received over Mobile Broadband (MBB) interfaces.
      */
     <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> MBBTxRxBytes;
+#if defined(_AMD64_) &amp;&amp; !defined(_M_ARM64EC) &amp;&amp; PHNT_VERSION &gt;= PHNT_WINDOWS_10 &amp;&amp; PHNT_VERSION &lt; PHNT_WINDOWS_10_RS2
+    union
+    {
+        <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> WindowInformation;
+        struct
+        {
+            <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> Foreground : 1;
+#if PHNT_VERSION &gt;= PHNT_WINDOWS_10_RS1
+            <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> DesktopVisible : 1;
+            <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> : 14;
+            <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> CompositorRendered;
+            <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> DirtyGenerated;
+            <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> DirtyPropagated;
+#else
+            <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a> : 15;
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> PixelArea;
+#endif
+        } DUMMYSTRUCTNAME;
+    } DUMMYUNIONNAME;
+#if PHNT_VERSION &gt;= PHNT_WINDOWS_10_RS1
+    <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> DesktopVisibilityReportTimestamp;
+    <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> DesktopVisibleTime;
+#else
+    <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> PixelReportTimestamp;
+    <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> PixelTime;
+#endif
+    <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> ForegroundReportTimestamp;
+    <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> ForegroundTime;
+#else
     union
     {
         /**
@@ -125,10 +158,11 @@
      * Indexed identically to Cycles: [QoS bucket][cycle type].
      */
     <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> WorkOnBehalfCycles[ProcessEnergyValuesQoSMax][ProcessEnergyValuesCycleTypeMax];
+#endif
 } PROCESS_ENERGY_VALUES, *PPROCESS_ENERGY_VALUES;
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/1283ddc8b2980fb4717a001438a8580987322fb6/phnt/include/ntexapi.h#L7073">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/0a57c888923fabcd6d990075919c0e68fe1fadc6/phnt/include/ntexapi.h#L7255">View code on GitHub</a></span></code></pre></div>
 </div>
 <div class="ntdoc-descriptions">
 <div class="ntdoc-description-title">

@@ -411,6 +411,35 @@
             <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgElevationEnabled       : 1;
             <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgVirtEnabled            : 1;
             <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgInstallerDetectEnabled : 1;
+#if defined(_AMD64_) &amp;&amp; !defined(_M_ARM64EC)
+#if PHNT_VERSION &lt; PHNT_WINDOWS_8
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgSystemDllRelocated     : 1;
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgDynProcessorEnabled    : 1;
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgSEHValidationEnabled   : 1;
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> SpareBits                 : 25;
+#else
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgLkgEnabled             : 1;
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgDynProcessorEnabled    : 1;
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgConsoleBrokerEnabled   : 1;
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgSecureBootEnabled      : 1;
+#if PHNT_VERSION &lt; PHNT_WINDOWS_10
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> SpareBits                 : 24;
+#else
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgMultiSessionSku        : 1;
+#if PHNT_VERSION &lt; PHNT_WINDOWS_10_RS1
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> SpareBits                 : 23;
+#else
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgMultiUsersInSessionSku : 1;
+#if PHNT_VERSION &lt; PHNT_WINDOWS_10_RS3
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> SpareBits                 : 22;
+#else
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgStateSeparationEnabled : 1;
+            <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> SpareBits                 : 21;
+#endif
+#endif
+#endif
+#endif
+#else
             <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgLkgEnabled             : 1;
             <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgDynProcessorEnabled    : 1;
             <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgConsoleBrokerEnabled   : 1;
@@ -421,6 +450,7 @@
             <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgSplitTokenEnabled      : 1;
             <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> DbgShadowAdminEnabled     : 1;
             <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> SpareBits                 : 19;
+#endif
         } DUMMYSTRUCTNAME2;
     } DUMMYUNIONNAME2;
 
@@ -470,6 +500,9 @@
     // from a running system.
     //
 
+#if defined(_AMD64_) &amp;&amp; !defined(_M_ARM64EC) &amp;&amp; PHNT_VERSION &gt;= PHNT_WINDOWS_11_22H2 &amp;&amp; PHNT_VERSION &lt; PHNT_WINDOWS_11_24H2
+    <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> SystemCallPad[2];
+#else
     <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> FullNumberOfPhysicalPages;
 
     //
@@ -477,6 +510,7 @@
     //
 
     <a href="ulonglong" title="typedef unsigned __int64 ULONGLONG;">ULONGLONG</a> SystemCallPad[1];
+#endif
 
     //
     // The 64-bit tick count.
@@ -723,7 +757,12 @@
     // UserPointerAuthMask stays at 0x730.
     //
 
-    XSTATE_CONFIGURATION XState;
+    // Older SDKs define a smaller XSTATE_CONFIGURATION. Reserve the full 26H1 slot.
+    union
+    {
+        XSTATE_CONFIGURATION XState;
+        <a href="uchar" title="typedef unsigned char UCHAR;">UCHAR</a> XStateStorage[0x358];
+    };
 
     <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> UserPointerAuthMask;
 
@@ -733,7 +772,11 @@
     //
 
 #if defined(_ARM64_)
-    XSTATE_CONFIGURATION XStateArm64;
+    union
+    {
+        XSTATE_CONFIGURATION XStateArm64;
+        <a href="uchar" title="typedef unsigned char UCHAR;">UCHAR</a> XStateArm64Storage[0x358];
+    };
 #else
     <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> Reserved10[214];
 #endif
@@ -764,7 +807,9 @@
     XSTATE_CONFIGURATION XStateArm64;
 #endif
 #else
+#if !defined(_AMD64_) || defined(_M_ARM64EC) || PHNT_VERSION &lt; PHNT_WINDOWS_11_22H2 || PHNT_VERSION &gt;= PHNT_WINDOWS_11_24H2
     <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> Reserved10[210];
+#endif
 #endif
 #endif // PHNT_VERSION &gt;= PHNT_WINDOWS_11_26H1
 
@@ -772,7 +817,7 @@
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/1283ddc8b2980fb4717a001438a8580987322fb6/phnt/include/ntexapi.h#L10671">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/0a57c888923fabcd6d990075919c0e68fe1fadc6/phnt/include/ntexapi.h#L11240">View code on GitHub</a></span></code></pre></div>
 <div class="ntdoc-code-element">
 <pre class="ntdoc-code-pre"><code class="ntdoc-code"><span class="ntdoc-code-header language-cpp">// ntddk.h
 

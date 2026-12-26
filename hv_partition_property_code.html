@@ -44,46 +44,238 @@
 <div class="ntdoc-code-element">
 <pre class="ntdoc-code-pre"><code class="ntdoc-code"><span class="ntdoc-code-header language-cpp">#if !defined(_HVGDK_)
 
-</span><span class="ntdoc-code-intro language-cpp"></span><span class="ntdoc-code-body language-cpp">typedef enum
+</span><span class="ntdoc-code-intro language-cpp">//
+// The comment on each property names the type of its value. Values are passed as
+// <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, except the 0x0009xxxx properties, which can be larger.
+// q: can be queried, s: can be set, qs: both. No letter means the access is unknown.
+// (inferred) marks a type, access or meaning taken from the property name or its use.
+//
+</span><span class="ntdoc-code-body language-cpp">typedef enum
 {
     //
     // Privilege properties
     //
-    HvPartitionPropertyPrivilegeFlags              = 0x00010000,
+    HvPartitionPropertyPrivilegeFlags                              = 0x00010000, // qs: <a href="hv_partition_privilege_mask" title="typedef union _HV_PARTITION_PRIVILEGE_MASK&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        //&#10;        // Access to virtual MSRs&#10;        //&#10;        ULONG64  AccessVpRunTimeReg:1;&#10;        ULONG64  AccessPartitionReferenceCounter:1;&#10;        ULONG64  AccessSynicRegs:1;&#10;        ULONG64  AccessSyntheticTimerRegs:1;&#10;        ULONG64  AccessApicRegs:1;&#10;        ULONG64  AccessHypercallMsrs:1;&#10;        ULONG64  AccessVpIndex:1;&#10;// 4.2.2 Partition Privilege Flags&#10;        ULONG64  AccessResetReg : 1;&#10;        ULONG64  AccessStatsReg : 1;&#10;        ULONG64  AccessPartitionReferenceTsc : 1;&#10;        ULONG64  AccessGuestIdleReg : 1;&#10;...">HV_PARTITION_PRIVILEGE_MASK</a>
+    HvPartitionPropertySyntheticProcFeatures                       = 0x00010001, // qs: <a href="hv_partition_synthetic_processor_features" title="typedef union _HV_PARTITION_SYNTHETIC_PROCESSOR_FEATURES&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        ULONG64 HypervisorPresent : 1;&#10;        ULONG64 Hv1 : 1;&#10;        ULONG64 AccessVpRunTimeReg : 1;&#10;        ULONG64 AccessPartitionReferenceCounter : 1;&#10;        ULONG64 AccessSynicRegs : 1;&#10;        ULONG64 AccessSyntheticTimerRegs : 1;&#10;        ULONG64 AccessIntrCtrlRegs : 1;&#10;        ULONG64 AccessHypercallRegs : 1;&#10;        ULONG64 AccessVpIndex : 1;&#10;        ULONG64 AccessPartitionReferenceTsc : 1;&#10;        ULONG64 AccessGuestIdleReg : 1; // x64&#10;        ULONG64 AccessFrequencyRegs : 1;&#10;        ULONG64 Reserved12 : 1;&#10;        ULONG64 Reserved13 : 1;&#10;        ULONG64 Reserved14 : 1;&#10;...">HV_PARTITION_SYNTHETIC_PROCESSOR_FEATURES</a>
+    HvPartitionPropertyAllowedParentUserModeHypercalls             = 0x00010002, // qs: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> mask, bits 0 to 13
+    HvPartitionPrivilegePropertiesMax                              = 0x00010003,
 
     //
     // Scheduling properties
     //
-    HvPartitionPropertyCpuReserve                  = 0x00020001,
-    HvPartitionPropertyCpuCap                      = 0x00020002,
-    HvPartitionPropertyCpuWeight                   = 0x00020003,
+    HvPartitionSchedulingPropertiesMin                             = 0x00020000,
+    HvPartitionPropertySuspend                                     = 0x00020000, // s: BOOLEAN
+    HvPartitionPropertyCpuReserve                                  = 0x00020001, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, up to <a href="hvpartitionpropertymaximumcpureserve" title="#define HvPartitionPropertyMaximumCpuReserve (1 &lt;&lt; 16)">HvPartitionPropertyMaximumCpuReserve</a>
+    HvPartitionPropertyCpuCap                                      = 0x00020002, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, up to <a href="hvpartitionpropertymaximumcpucap" title="#define HvPartitionPropertyMaximumCpuCap (1 &lt;&lt; 16)">HvPartitionPropertyMaximumCpuCap</a>
+    HvPartitionPropertyCpuWeight                                   = 0x00020003, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, up to <a href="hvpartitionpropertymaximumcpuweight" title="#define HvPartitionPropertyMaximumCpuWeight 10000">HvPartitionPropertyMaximumCpuWeight</a>
+    HvPartitionPropertyCpuGroupId                                  = 0x00020004, // qs: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>
+    HvPartitionPropertyHierarchicalIntegratedSchedulerEnabled      = 0x00020005, // q: BOOLEAN
+    HvPartitionSchedulingPropertiesMax                             = 0x00020006,
 
     //
     // Timer assist properties
     //
-    HvPartitionPropertyEmulatedTimerPeriod         = 0x00030000,
-    HvPartitionPropertyEmulatedTimerControl        = 0x00030001,
-    HvPartitionPropertyPmTimerAssist               = 0x00030002,
+    HvPartitionPropertyEmulatedTimerPeriod                         = 0x00030000, // s: <a href="hv_emulated_timer_period" title="typedef union _HV_EMULATED_TIMER_PERIOD&#10;{&#10;    ULONG64              AsUINT64;&#10;    HV_NANO100_DURATION Period;&#10;&#10;} HV_EMULATED_TIMER_PERIOD, *PHV_EMULATED_TIMER_PERIOD;">HV_EMULATED_TIMER_PERIOD</a> (inferred)
+    HvPartitionPropertyEmulatedTimerControl                        = 0x00030001, // s: <a href="hv_emulated_timer_control" title="typedef union _HV_EMULATED_TIMER_CONTROL&#10;{&#10;    ULONG64  AsUINT64;&#10;&#10;    struct&#10;    {&#10;        ULONG  Vector                  :  8;&#10;        ULONG  DeliveryMode            :  3;&#10;        ULONG  LogicalDestinationMode  :  1;&#10;        ULONG  Enabled                 :  1;&#10;        ULONG  Reserved1               : 19;&#10;        ULONG  Reserved2               : 24;&#10;        ULONG  Mda                     :  8;&#10;    };&#10;&#10;} HV_EMULATED_TIMER_CONTROL, *PHV_EMULATED_TIMER_CONTROL;">HV_EMULATED_TIMER_CONTROL</a> (inferred)
+    HvPartitionPropertyPmTimerAssist                               = 0x00030002, // s: <a href="hv_pm_timer_info" title="typedef union _HV_PM_TIMER_INFO&#10;{&#10;    ULONG64  AsUINT64;&#10;&#10;    struct&#10;    {&#10;        ULONG  Port                : 16;&#10;        ULONG  Width24             :  1;&#10;        ULONG  Enabled             :  1;&#10;        ULONG  Reserved1           : 14;&#10;        ULONG  Reserved2           : 32;&#10;    };&#10;&#10;} HV_PM_TIMER_INFO, *PHV_PM_TIMER_INFO;">HV_PM_TIMER_INFO</a> (inferred)
+    HvPartitionTimePropertiesMin                                   = 0x00030003,
+    HvPartitionPropertyTimeFreeze                                  = 0x00030003, // s: BOOLEAN
+    HvPartitionPropertyApicFrequency                               = 0x00030004, // qs: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, Hz (x64)
+    HvPartitionPropertyReferenceTime                               = 0x00030005, // qs: <a href="hv_nano100_time" title="typedef ULONG64 HV_NANO100_TIME, *PHV_NANO100_TIME;">HV_NANO100_TIME</a>
+    HvPartitionTimePropertiesMax                                   = 0x00030006,
 
     //
     // Debugging properties
     //
-    HvPartitionPropertyDebugChannelId              = 0x00040000,
+    HvPartitionPropertyDebugChannelId                              = 0x00040000, // qs: <a href="hv_debug_channel_identifier" title="typedef USHORT HV_DEBUG_CHANNEL_IDENTIFIER;">HV_DEBUG_CHANNEL_IDENTIFIER</a>
+    HvPartitionPropertyDebugChannelId0                             = 0x00040001, // qs: <a href="hv_debug_channel_identifier" title="typedef USHORT HV_DEBUG_CHANNEL_IDENTIFIER;">HV_DEBUG_CHANNEL_IDENTIFIER</a> for VTL 0 (inferred)
+    HvPartitionPropertyDebugChannelId1                             = 0x00040002, // qs: <a href="hv_debug_channel_identifier" title="typedef USHORT HV_DEBUG_CHANNEL_IDENTIFIER;">HV_DEBUG_CHANNEL_IDENTIFIER</a> for VTL 1 (inferred)
+    HvPartitionPropertyDebugChannelId2                             = 0x00040003, // qs: <a href="hv_debug_channel_identifier" title="typedef USHORT HV_DEBUG_CHANNEL_IDENTIFIER;">HV_DEBUG_CHANNEL_IDENTIFIER</a> for VTL 2 (inferred)
+    HvPartitionDebuggingPropertiesMax                              = 0x00040004,
+    HvPartitionFaultInjectionPropertiesMin                         = 0x00040100,
+    HvPartitionPropertyFaultConfigTimeBudget                       = 0x00040100, // unknown
+    HvPartitionPropertyFaultConfigLockAcquisition                  = 0x00040101, // unknown
+    HvPartitionPropertyFaultConfigMemoryAllocation                 = 0x00040102, // unknown
+    HvPartitionFaultInjectionPropertiesMax                         = 0x00040103,
 
     //
     // Resource properties
     //
-    HvPartitionPropertyVirtualTlbPageCount         = 0x00050000,
+    HvPartitionPropertyVirtualTlbPageCount                         = 0x00050000, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, pages
+    HvPartitionPropertyVsmConfig                                   = 0x00050001, // qs: <a href="hv_partition_property_vsm_config" title="typedef union _HV_PARTITION_PROPERTY_VSM_CONFIG // name inferred&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        ULONG64 MaximumVtl : 4; // inferred&#10;        ULONG64 Vtl0Unknown : 2; // SNP partitions only, must be zero&#10;        ULONG64 Vtl1Unknown : 2; // SNP partitions only, must be zero&#10;        ULONG64 Reserved : 56;&#10;    } DUMMYSTRUCTNAME;&#10;} HV_PARTITION_PROPERTY_VSM_CONFIG, *PHV_PARTITION_PROPERTY_VSM_CONFIG;">HV_PARTITION_PROPERTY_VSM_CONFIG</a>
+    HvPartitionPropertyZeroMemoryOnReset                           = 0x00050002, // q: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a> mask, one bit for each VTL
+    HvPartitionPropertyProcessorsPerSocket                         = 0x00050003, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, power of two
+    HvPartitionPropertyNestedTlbSize                               = 0x00050004, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, pages
+    HvPartitionPropertyGpaPageAccessTracking                       = 0x00050005, // qs: <a href="hv_partition_property_gpa_page_access_tracking" title="typedef union _HV_PARTITION_PROPERTY_GPA_PAGE_ACCESS_TRACKING&#10;{&#10;    ULONG64 AsUINT64; // HV_GPA_PAGE_ACCESS_TRACKING_FLAGS&#10;    struct&#10;    {&#10;        ULONG64 Enabled : 1;&#10;        ULONG64 Granularity : 2; // inferred, vid.sys uses 0 and 1&#10;        ULONG64 Unknown3 : 1; // set by vid.sys when requested by the enable IOCTL&#10;        ULONG64 Reserved : 60;&#10;    } DUMMYSTRUCTNAME;&#10;} HV_PARTITION_PROPERTY_GPA_PAGE_ACCESS_TRACKING, *PHV_PARTITION_PROPERTY_GPA_PAGE_ACCESS_TRACKING;">HV_PARTITION_PROPERTY_GPA_PAGE_ACCESS_TRACKING</a>
+    HvPartitionPropertyVsmPermissionsDirtySinceLastQuery           = 0x00050006, // q: BOOLEAN, cleared when read
+    HvPartitionPropertySgxLaunchControlConfig                      = 0x00050007, // qs: <a href="hv_partition_property_sgx_launch_control_config" title="typedef union _HV_PARTITION_PROPERTY_SGX_LAUNCH_CONTROL_CONFIG // name inferred&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        ULONG64 LaunchControlEnabled : 1; // inferred, sets CPUID.7.0:ECX.SGX_LC&#10;        ULONG64 LaunchControlWritable : 1; // inferred, sets IA32_FEATURE_CONTROL bit 17&#10;        ULONG64 Reserved : 62;&#10;    } DUMMYSTRUCTNAME;&#10;} HV_PARTITION_PROPERTY_SGX_LAUNCH_CONTROL_CONFIG, *PHV_PARTITION_PROPERTY_SGX_LAUNCH_CONTROL_CONFIG;">HV_PARTITION_PROPERTY_SGX_LAUNCH_CONTROL_CONFIG</a> (x64)
+    HvPartitionPropertyDefaultSgxLaunchControl0                    = 0x00050008, // qs: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_SGXLEPUBKEYHASH0 (x64)
+    HvPartitionPropertyDefaultSgxLaunchControl1                    = 0x00050009, // qs: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_SGXLEPUBKEYHASH1 (x64)
+    HvPartitionPropertyDefaultSgxLaunchControl2                    = 0x0005000A, // qs: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_SGXLEPUBKEYHASH2 (x64)
+    HvPartitionPropertyDefaultSgxLaunchControl3                    = 0x0005000B, // qs: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_SGXLEPUBKEYHASH3 (x64)
+    HvPartitionPropertyIsolationState                              = 0x0005000C, // s: <a href="hv_partition_isolation_state" title="typedef enum _HV_PARTITION_ISOLATION_STATE&#10;{&#10;    HvPartitionIsolationInvalid = 0,&#10;    HvPartitionIsolationInsecureClean = 1,&#10;    HvPartitionIsolationInsecureDirty = 2,&#10;    HvPartitionIsolationSecure = 3,&#10;    HvPartitionIsolationSecureDirty = 4,&#10;    HvPartitionIsolationSecureTerminating = 5&#10;} HV_PARTITION_ISOLATION_STATE, *PHV_PARTITION_ISOLATION_STATE;">HV_PARTITION_ISOLATION_STATE</a>
+    HvPartitionPropertyIsolationControl                            = 0x0005000D, // s: <a href="hv_partition_isolation_control" title="typedef union _HV_PARTITION_ISOLATION_CONTROL&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        ULONG64 Runnable : 1; // inferred, clearing it stops the virtual processors&#10;        ULONG64 Reserved : 63;&#10;    } DUMMYSTRUCTNAME;&#10;} HV_PARTITION_ISOLATION_CONTROL, *PHV_PARTITION_ISOLATION_CONTROL;">HV_PARTITION_ISOLATION_CONTROL</a>
+    HvPartitionPropertyAllocationId                                = 0x0005000E, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, class of service in IA32_PQR_ASSOC (x64)
+    HvPartitionPropertyMonitoringId                                = 0x0005000F, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, resource monitoring ID in IA32_PQR_ASSOC (x64)
+    HvPartitionPropertyImplementedPhysicalAddressBits              = 0x00050010, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, bits
+    HvPartitionPropertyNonArchitecturalCoreSharing                 = 0x00050011, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, 1 = off, 2 = on, 0 = not reported (inferred)
+    HvPartitionPropertyHypercallDoorbellPage                       = 0x00050012, // qs: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, page address
+    HvPartitionPropertyCppcRequestValue                            = 0x00050013, // qs: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_HWP_REQUEST (Intel) or CPPC_REQ (AMD)
+    HvPartitionPropertyIsolationPolicy                             = 0x00050014, // s: <a href="hv_snp_guest_policy" title="typedef union _HV_SNP_GUEST_POLICY&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        ULONG64 MinorVersion : 8;&#10;        ULONG64 MajorVersion : 8;&#10;        ULONG64 SmtAllowed : 1;&#10;        ULONG64 VmplsRequired : 1;&#10;        ULONG64 MigrationAgentAllowed : 1;&#10;        ULONG64 DebugAllowed : 1;&#10;        ULONG64 Reserved : 44;&#10;    } DUMMYSTRUCTNAME;&#10;} HV_SNP_GUEST_POLICY, *PHV_SNP_GUEST_POLICY;">HV_SNP_GUEST_POLICY</a> or <a href="hv_tdx_guest_policy" title="typedef union _HV_TDX_GUEST_POLICY // name inferred&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        ULONG64 Debug : 1; // TD ATTRIBUTES.DEBUG&#10;        ULONG64 SeptVeDisable : 1; // TD ATTRIBUTES.SEPT_VE_DISABLE&#10;        ULONG64 Reserved : 62;&#10;    } DUMMYSTRUCTNAME;&#10;} HV_TDX_GUEST_POLICY, *PHV_TDX_GUEST_POLICY;">HV_TDX_GUEST_POLICY</a>
+    HvPartitionPropertyDmaCapableDevices                           = 0x00050015, // q: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, count
+    HvPartitionPropertyProcessorsPerL3                             = 0x00050016, // qs: <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a>, up to 4096
+    HvPartitionPropertyUnimplementedMsrAction                      = 0x00050017, // qs: <a href="hv_unimplemented_msr_action" title="typedef enum _HV_UNIMPLEMENTED_MSR_ACTION&#10;{&#10;    HvUnimplementedMsrActionFault = 0,&#10;    HvUnimplementedMsrActionIgnoreWriteReadZero = 1,&#10;    HvUnimplementedMsrActionCount = 2&#10;} HV_UNIMPLEMENTED_MSR_ACTION, *PHV_UNIMPLEMENTED_MSR_ACTION;">HV_UNIMPLEMENTED_MSR_ACTION</a>
+    HvPartitionPropertyAmdNodesPerSocket                           = 0x00050018, // qs: <a href="uchar" title="typedef unsigned char UCHAR;">UCHAR</a>, 1, 2, 4 or 8
+    HvPartitionPropertyReferenceTscPageActive                      = 0x00050019, // q: BOOLEAN
+    HvPartitionPropertyAutoEoiEnabled                              = 0x0005001A, // q: BOOLEAN
+    HvPartitionPropertyL3CacheWays                                 = 0x0005001B, // qs: <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a>, 1 to 1025
+    HvPartitionPropertyIsolationType                               = 0x0005001C, // q: <a href="hv_partition_isolation_type" title="typedef enum _HV_PARTITION_ISOLATION_TYPE&#10;{&#10;    HvPartitionIsolationTypeNone = 0,&#10;    HvPartitionIsolationTypeVbs = 1,&#10;    HvPartitionIsolationTypeSnp = 2,&#10;    HvPartitionIsolationTypeTdx = 3,&#10;    HvPartitionIsolationTypeCca = 4 // ARM64&#10;} HV_PARTITION_ISOLATION_TYPE, *PHV_PARTITION_ISOLATION_TYPE;">HV_PARTITION_ISOLATION_TYPE</a>
+    HvPartitionPropertyReservedWasPerfmonMode                      = 0x0005001D, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, 0x003 or 0x103, meaning unknown
+    HvPartitionPropertyDepositStatus                               = 0x0005001E, // s: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, 3 flag bits, bit 0 = deposit succeeded (inferred)
+    HvPartitionPropertyMirroring                                   = 0x0005001F, // s: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, 1 = mirror, 2 = leave out (inferred)
+    HvPartitionPropertyMirrorState                                 = 0x00050020, // q: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, 0 = not started, 1 = started, 2 = finished (inferred)
+    HvPartitionPropertyMgmtVtlMaxMemorySections                    = 0x00050021, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, count
+    HvPartitionPropertySevVmgexitOffloads                          = 0x00050022, // s: <a href="hv_sev_vmgexit_offload" title="typedef union _HV_SEV_VMGEXIT_OFFLOAD&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        ULONG64 NaeRdtsc : 1;&#10;        ULONG64 NaeCpuid : 1;&#10;        ULONG64 NaeReservedIoPort : 1;&#10;        ULONG64 NaeRdmsr : 1;&#10;        ULONG64 NaeWrmsr : 1;&#10;        ULONG64 NaeVmmcall : 1;&#10;        ULONG64 NaeWbinvd : 1;&#10;        ULONG64 NaeSnpPageStateChange : 1;&#10;        ULONG64 Reserved0 : 24;&#10;        ULONG64 MsrCpuid : 1;&#10;        ULONG64 MsrSnpPageStateChange : 1;&#10;        ULONG64 Reserved1 : 30;&#10;    } DUMMYSTRUCTNAME;&#10;} HV_SEV_VMGEXIT_OFFLOAD, *PHV_SEV_VMGEXIT_OFFLOAD;">HV_SEV_VMGEXIT_OFFLOAD</a> (x64)
+    HvPartitionPropertyPenalizeBusLock                             = 0x00050023, // qs: BOOLEAN
+    HvPartitionPropertyTopologyApicIdOptIn                         = 0x00050024, // qs: BOOLEAN
+    HvPartitionPropertyCppcResourcePrioritiesValue                 = 0x00050025, // s: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, layout unknown
+    HvPartitionPropertyPartitionDiagBufferConfig                   = 0x00050026, // qs: <a href="hv_partition_property_diag_buffer_config" title="typedef union _HV_PARTITION_PROPERTY_DIAG_BUFFER_CONFIG // name inferred&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        ULONG BufferCount; // up to 640&#10;        ULONG BufferSizeInPages; // up to 510&#10;    } DUMMYSTRUCTNAME;&#10;} HV_PARTITION_PROPERTY_DIAG_BUFFER_CONFIG, *PHV_PARTITION_PROPERTY_DIAG_BUFFER_CONFIG;">HV_PARTITION_PROPERTY_DIAG_BUFFER_CONFIG</a>
+    HvPartitionPropertyManagedVirtualIommuSave                     = 0x00050027, // unknown
+    HvPartitionPropertyGicdBaseAddress                             = 0x00050028, // s: <a href="hv_gpa" title="typedef ULONG64 HV_GPA, *PHV_GPA;">HV_GPA</a> (ARM64)
+    HvPartitionPropertyGitsTranslaterBaseAddress                   = 0x00050029, // s: <a href="hv_gpa" title="typedef ULONG64 HV_GPA, *PHV_GPA;">HV_GPA</a> (ARM64)
+    HvPartitionPropertyGicLpiIntIdBits                             = 0x0005002A, // s: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, 0 = no LPIs (ARM64)
+    HvPartitionPropertyGicPpiOverflowInterruptFromCntv             = 0x0005002B, // s: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, interrupt ID (ARM64)
+    HvPartitionPropertyGicPpiOverflowInterruptFromCntp             = 0x0005002C, // s: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, interrupt ID (ARM64) (inferred)
+    HvPartitionPropertyGicPpiPerformanceMonitorsInterrupt          = 0x0005002D, // s: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, interrupt ID (ARM64)
+    HvPartitionPropertyGicPpiPmbirq                                = 0x0005002E, // s: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, interrupt ID (ARM64) (inferred)
+    HvPartitionPropertyTdMigrationStreamCount                      = 0x0005002F, // <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, count (x64) (inferred)
+    HvPartitionPropertyAutoSuspend                                 = 0x00050030, // BOOLEAN (inferred)
+    HvPartitionPropertySintReservedInterruptId                     = 0x00050031, // <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, interrupt ID (inferred)
+    HvPartitionPropertyGpaPinningEnabled                           = 0x00050032, // BOOLEAN (inferred)
+    HvPartitionPropertyTdMigrationMaxStreamCount                   = 0x00050033, // <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, count (x64) (inferred)
+    HvPartitionPropertyTdMigrationNumMemScanContext                = 0x00050034, // <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, count (x64) (inferred)
+    HvPartitionPropertyTdMigrationMaxMemScanRanges                 = 0x00050035, // <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, count (x64) (inferred)
+    HvPartitionPropertyReserved50036                               = 0x00050036, // unknown
+    HvPartitionPropertyHwIsolationTdxSupported                     = 0x00050037, // q: BOOLEAN (x64) (inferred)
+    HvPartitionPropertyHwIsolationSevSupported                     = 0x00050038, // q: BOOLEAN (x64) (inferred)
+    HvPartitionPropertyMsrEnforcementMode                          = 0x00050039, // unknown
+    HvPartitionPropertyArgControl                                  = 0x0005003A, // unknown
+    HvPartitionPropertyMaxVpCount                                  = 0x0005003B, // <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, count (inferred)
+    HvPartitionPropertyGicPpiMaintenanceInterrupt                  = 0x0005003C, // s: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, interrupt ID (ARM64) (inferred)
+    HvPartitionPropertyGicPpiOverflowInterruptFromCnthv            = 0x0005003D, // s: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, interrupt ID (ARM64) (inferred)
+    HvPartitionPropertyGicPpiOverflowInterruptFromCnthp            = 0x0005003E, // s: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, interrupt ID (ARM64) (inferred)
+    HvPartitionResourcePropertiesMax                               = 0x0005003F,
 
     // Compatibility properties
-    HvPartitionPropertyProcessorVendor             = 0x00060000,
-    HvPartitionPropertyProcessorFeatures           = 0x00060001,
-    HvPartitionPropertyProcessorXsaveFeatures      = 0x00060002,
-    HvPartitionPropertyProcessorCLFlushSize        = 0x00060003,
+    HvPartitionPropertyProcessorVendor                             = 0x00060000, // q: <a href="hv_processor_vendor" title="typedef enum _HV_PROCESSOR_VENDOR&#10;{&#10;    HvProcessorVendorAmd = 0x0000,&#10;    HvProcessorVendorIntel = 0x0001&#10;&#10;} HV_PROCESSOR_VENDOR, *PHV_PROCESSOR_VENDOR;">HV_PROCESSOR_VENDOR</a>
+    HvPartitionPropertyProcessorFeatures                           = 0x00060001, // q: same as HvPartitionPropertyProcessorFeatures0
+    HvPartitionPropertyProcessorXsaveFeatures                      = 0x00060002, // q: <a href="hv_partition_processor_xsave_features" title="typedef union _HV_PARTITION_PROCESSOR_XSAVE_FEATURES&#10;{&#10;    struct&#10;    {&#10;        ULONG64 XsaveSupport:1;&#10;        ULONG64 XsaveoptSupport:1;&#10;        ULONG64 AvxSupport:1;&#10;        ULONG64 Reserved1:61;&#10;    };&#10;    ULONG64 AsUINT64;&#10;&#10;} HV_PARTITION_PROCESSOR_XSAVE_FEATURES, *PHV_PARTITION_PROCESSOR_XSAVE_FEATURES;">HV_PARTITION_PROCESSOR_XSAVE_FEATURES</a> (x64)
+    HvPartitionPropertyProcessorCLFlushSize                        = 0x00060003, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, 8-byte units
+    HvPartitionPropertyEnlightenmentModifications                  = 0x00060004, // qs: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, 2 flag bits, meaning unknown
+    HvPartitionPropertyCompatibilityVersion                        = 0x00060005, // q: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, (Major &lt;&lt; 8) | Minor
+    HvPartitionPropertyPhysicalAddressWidth                        = 0x00060006, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, bits
+    HvPartitionPropertyXsaveStates                                 = 0x00060007, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> mask, XCR0 and IA32_XSS bits (x64)
+    HvPartitionPropertyMaxXsaveDataSize                            = 0x00060008, // q: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, bytes (x64)
+    HvPartitionPropertyProcessorClockFrequency                     = 0x00060009, // qs: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, Hz
+    HvPartitionPropertyProcessorFeatures0                          = 0x0006000A, // q: <a href="hv_partition_processor_features" title="typedef union _HV_PARTITION_PROCESSOR_FEATURES&#10;{&#10;    struct&#10;    {&#10;        ULONG64 Sse3Support:1;&#10;        ULONG64 LahfSahfSupport:1;&#10;        ULONG64 Ssse3Support:1;&#10;        ULONG64 Sse4_1Support:1;&#10;        ULONG64 Sse4_2Support:1;&#10;        ULONG64 Sse4aSupport:1;&#10;        ULONG64 Sse5Support:1;&#10;        ULONG64 PopCntSupport:1;&#10;        ULONG64 Cmpxchg16bSupport:1;&#10;        ULONG64 Altmovcr8Support:1;&#10;        ULONG64 LzcntSupport:1;&#10;        ULONG64 MisAlignSseSupport:1;&#10;        ULONG64 MmxExtSupport:1;&#10;        ULONG64 Amd3DNowSupport:1;&#10;        ULONG64 ExtendedAmd3DNowSupport:1;&#10;        ULONG64 Page1GBSupport:1;&#10;...">HV_PARTITION_PROCESSOR_FEATURES</a> or <a href="hv_arm64_partition_processor_features0" title="typedef union _HV_ARM64_PARTITION_PROCESSOR_FEATURES0&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        ULONG64 Asid16 : 1;&#10;        ULONG64 TGran16 : 1;&#10;        ULONG64 TGran64 : 1;&#10;        ULONG64 Haf : 1;&#10;        ULONG64 Hdbs : 1;&#10;        ULONG64 Pan : 1;&#10;        ULONG64 AtS1e1 : 1;&#10;        ULONG64 Uao : 1;&#10;        ULONG64 El0Aarch32 : 1;&#10;        ULONG64 Fp : 1;&#10;        ULONG64 FpHp : 1;&#10;        ULONG64 AdvSimd : 1;&#10;        ULONG64 AdvSimdHp : 1;&#10;        ULONG64 GicV3v4 : 1;&#10;        ULONG64 GicV4p1 : 1;&#10;...">HV_ARM64_PARTITION_PROCESSOR_FEATURES0</a>
+    HvPartitionPropertyProcessorFeatures1                          = 0x0006000B, // q: <a href="hv_x64_partition_processor_features1" title="typedef union _HV_X64_PARTITION_PROCESSOR_FEATURES1&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        ULONG64 ACountMCountSupport : 1;&#10;        ULONG64 TscInvariantSupport : 1;&#10;        ULONG64 ClZeroSupport : 1;&#10;        ULONG64 RdpruSupport : 1;&#10;        ULONG64 La57Support : 1;&#10;        ULONG64 MbecSupport : 1;&#10;        ULONG64 NestedVirtSupport : 1;&#10;        ULONG64 PsfdSupport : 1;&#10;        ULONG64 CetSsSupport : 1;&#10;        ULONG64 CetIbtSupport : 1;&#10;        ULONG64 VmxExceptionInjectSupport : 1;&#10;        ULONG64 EnqcmdSupport : 1;&#10;        ULONG64 UmwaitTpauseSupport : 1;&#10;        ULONG64 MovdiriSupport : 1;&#10;        ULONG64 Movdir64bSupport : 1;&#10;...">HV_X64_PARTITION_PROCESSOR_FEATURES1</a> or <a href="hv_arm64_partition_processor_features1" title="typedef union _HV_ARM64_PARTITION_PROCESSOR_FEATURES1&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        ULONG64 SveBf16 : 1;&#10;        ULONG64 SveEbf16 : 1;&#10;        ULONG64 I8mm : 1;&#10;        ULONG64 SveI8mm : 1;&#10;        ULONG64 Frintts : 1;&#10;        ULONG64 Specres : 1;&#10;        ULONG64 Mtpmu : 1;&#10;        ULONG64 Rpres : 1;&#10;        ULONG64 Exs : 1;&#10;        ULONG64 SpecSei : 1;&#10;        ULONG64 Ets : 1;&#10;        ULONG64 Afp : 1;&#10;        ULONG64 Iesb : 1;&#10;        ULONG64 Rng : 1;&#10;        ULONG64 Lse2 : 1;&#10;...">HV_ARM64_PARTITION_PROCESSOR_FEATURES1</a>
+    HvPartitionPropertyProcessorCtrEl0                             = 0x0006000C, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, CTR_EL0 (ARM64) (inferred)
+    HvPartitionPropertyProcessorDczidEl0                           = 0x0006000D, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, DCZID_EL0 (ARM64) (inferred)
+    HvPartitionPropertyProcessorIchVtrEl2                          = 0x0006000E, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, ICH_VTR_EL2 (ARM64) (inferred)
+    HvPartitionPropertyProcessorIdAa64Dfr0El1                      = 0x0006000F, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, ID_AA64DFR0_EL1 (ARM64) (inferred)
+    HvPartitionPropertyRootProcessorFeatures0                      = 0x00060010, // q: same as HvPartitionPropertyProcessorFeatures0
+    HvPartitionPropertyRootProcessorFeatures1                      = 0x00060011, // q: same as HvPartitionPropertyProcessorFeatures1
+    HvPartitionPropertyRootProcessorXsaveFeatures                  = 0x00060012, // q: <a href="hv_partition_processor_xsave_features" title="typedef union _HV_PARTITION_PROCESSOR_XSAVE_FEATURES&#10;{&#10;    struct&#10;    {&#10;        ULONG64 XsaveSupport:1;&#10;        ULONG64 XsaveoptSupport:1;&#10;        ULONG64 AvxSupport:1;&#10;        ULONG64 Reserved1:61;&#10;    };&#10;    ULONG64 AsUINT64;&#10;&#10;} HV_PARTITION_PROCESSOR_XSAVE_FEATURES, *PHV_PARTITION_PROCESSOR_XSAVE_FEATURES;">HV_PARTITION_PROCESSOR_XSAVE_FEATURES</a> (x64)
+    HvPartitionPropertyRootSyntheticProcFeatures                   = 0x00060013, // q: <a href="hv_partition_synthetic_processor_features" title="typedef union _HV_PARTITION_SYNTHETIC_PROCESSOR_FEATURES&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        ULONG64 HypervisorPresent : 1;&#10;        ULONG64 Hv1 : 1;&#10;        ULONG64 AccessVpRunTimeReg : 1;&#10;        ULONG64 AccessPartitionReferenceCounter : 1;&#10;        ULONG64 AccessSynicRegs : 1;&#10;        ULONG64 AccessSyntheticTimerRegs : 1;&#10;        ULONG64 AccessIntrCtrlRegs : 1;&#10;        ULONG64 AccessHypercallRegs : 1;&#10;        ULONG64 AccessVpIndex : 1;&#10;        ULONG64 AccessPartitionReferenceTsc : 1;&#10;        ULONG64 AccessGuestIdleReg : 1; // x64&#10;        ULONG64 AccessFrequencyRegs : 1;&#10;        ULONG64 Reserved12 : 1;&#10;        ULONG64 Reserved13 : 1;&#10;        ULONG64 Reserved14 : 1;&#10;...">HV_PARTITION_SYNTHETIC_PROCESSOR_FEATURES</a>
+    HvPartitionPropertyPhysicalAddressSize                         = 0x00060014, // q: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, bits
+    HvPartitionPropertyFeatureBankCount                            = 0x00060015, // q: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, count (inferred)
+    HvPartitionPropertyProcessorIdAa64Dfr1El1                      = 0x00060016, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, ID_AA64DFR1_EL1 (ARM64) (inferred)
+    HvPartitionPropertyProcessorCntfrqEl0                          = 0x00060017, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, CNTFRQ_EL0 (ARM64) (inferred)
+    HvPartitionPropertyMaxSveVectorLength                          = 0x00060018, // <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, unit unknown (ARM64) (inferred)
+    HvPartitionPropertyMaxSmeStreamingVectorLength                 = 0x00060019, // <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, unit unknown (ARM64) (inferred)
+    HvPartitionPropertyArchLbrDepth                                = 0x0006001A, // <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, count (x64) (inferred)
+    HvPartitionPropertyPvIommuCapabilities                         = 0x0006001B, // unknown
+    HvPartitionPropertyMemoryAlias                                 = 0x0006001C, // unknown
+    HvPartitionCompatibilityPropertiesMax                          = 0x0006001D,
+
+    HvPartitionGuestSoftwarePropertiesMin                          = 0x00070000,
+    HvPartitionPropertyGuestOsId                                   = 0x00070000, // qs: <a href="hv_x64_msr_guest_os_id_contents" title="typedef union _HV_X64_MSR_GUEST_OS_ID_CONTENTS&#10;{&#10;    ULONG64 AsUINT64;&#10;    struct&#10;    {&#10;        ULONG64 BuildNumber    : 16;&#10;        ULONG64 ServiceVersion : 8; // Service Pack, etc.&#10;        ULONG64 MinorVersion   : 8;&#10;        ULONG64 MajorVersion   : 8;&#10;        ULONG64 OsId           : 8; // HV_GUEST_OS_MICROSOFT_IDS (If Vendor=MS)&#10;        ULONG64 VendorId       : 16; // HV_GUEST_OS_VENDOR&#10;    } DUMMYSTRUCTNAME;&#10;} HV_X64_MSR_GUEST_OS_ID_CONTENTS, *PHV_X64_MSR_GUEST_OS_ID_CONTENTS;">HV_X64_MSR_GUEST_OS_ID_CONTENTS</a>
+    HvPartitionGuestSoftwarePropertiesMax                          = 0x00070001,
+
+    HvPartitionNestedVirtualizationPropertiesMin                   = 0x00080000,
+    HvPartitionPropertyProcessorVirtualizationFeatures             = 0x00080000, // qs: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, only bit 0 is accepted, meaning unknown
+    HvPartitionPropertyMaxHardwareIsolatedGuests                   = 0x00080001, // qs: <a href="ushort" title="typedef unsigned short USHORT;">USHORT</a>, count
+    HvPartitionPropertySnpEnabled                                  = 0x00080002, // q: BOOLEAN (x64)
+    HvPartitionPropertyNestedVmxBasic                              = 0x00080003, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_BASIC (x64)
+    HvPartitionPropertyNestedVmxPinbasedCtls                       = 0x00080004, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_PINBASED_CTLS (x64)
+    HvPartitionPropertyNestedVmxProcbasedCtls                      = 0x00080005, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_PROCBASED_CTLS (x64)
+    HvPartitionPropertyNestedVmxExitCtls                           = 0x00080006, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_EXIT_CTLS (x64)
+    HvPartitionPropertyNestedVmxEntryCtls                          = 0x00080007, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_ENTRY_CTLS (x64)
+    HvPartitionPropertyNestedVmxMisc                               = 0x00080008, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_MISC (x64)
+    HvPartitionPropertyNestedVmxCr0Fixed0                          = 0x00080009, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_CR0_FIXED0 (x64)
+    HvPartitionPropertyNestedVmxCr0Fixed1                          = 0x0008000A, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_CR0_FIXED1 (x64)
+    HvPartitionPropertyNestedVmxCr4Fixed0                          = 0x0008000B, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_CR4_FIXED0 (x64)
+    HvPartitionPropertyNestedVmxCr4Fixed1                          = 0x0008000C, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_CR4_FIXED1 (x64)
+    HvPartitionPropertyNestedVmxVmcsEnum                           = 0x0008000D, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_VMCS_ENUM (x64)
+    HvPartitionPropertyNestedVmxProcbasedCtls2                     = 0x0008000E, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_PROCBASED_CTLS2 (x64)
+    HvPartitionPropertyNestedVmxEptVpidCap                         = 0x0008000F, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_EPT_VPID_CAP (x64)
+    HvPartitionPropertyNestedVmxTruePinbasedCtls                   = 0x00080010, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_TRUE_PINBASED_CTLS (x64)
+    HvPartitionPropertyNestedVmxTrueProcbasedCtls                  = 0x00080011, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_TRUE_PROCBASED_CTLS (x64)
+    HvPartitionPropertyNestedVmxTrueExitCtls                       = 0x00080012, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_TRUE_EXIT_CTLS (x64)
+    HvPartitionPropertyNestedVmxTrueEntryCtls                      = 0x00080013, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_TRUE_ENTRY_CTLS (x64)
+    HvPartitionPropertyNestedVmxProcbasedCtls3                     = 0x00080014, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_PROCBASED_CTLS3 (x64) (inferred)
+    HvPartitionPropertyNestedVmxExitCtls2                          = 0x00080015, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, IA32_VMX_EXIT_CTLS2 (x64) (inferred)
+    HvPartitionNestedVirtualizationPropertiesMax                   = 0x00080016,
+    HvPartitionVirtualizationHostPropertiesMin                     = 0x00080100,
+    HvPartitionPropertyVhState                                     = 0x00080100, // s: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, only 0 can be set, meaning unknown
+    HvPartitionPropertyMaxHierarchicalPartitionCount               = 0x00080101, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, up to 1024
+    HvPartitionPropertyMaxHierarchicalVpCount                      = 0x00080102, // qs: <a href="ulong" title="typedef unsigned long ULONG;">ULONG</a>, up to 0x200000
+    HvPartitionPropertyStateTransferMode                           = 0x00080103, // <a href="hv_state_transfer_mode" title="typedef enum _HV_STATE_TRANSFER_MODE&#10;{&#10;    HvStateTransferModeNone = 0,&#10;    HvStateTransferModeSource = 1,&#10;    HvStateTransferModeTarget = 2,&#10;    HvStateTransferModeCount = 2&#10;} HV_STATE_TRANSFER_MODE, *PHV_STATE_TRANSFER_MODE;">HV_STATE_TRANSFER_MODE</a> (inferred)
+    HvPartitionPropertyMigrationAbortCleanupCount                  = 0x00080104, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, count (inferred)
+    HvPartitionPropertyTdComprehensiveReset                        = 0x00080105, // unknown
+    HvPartitionPropertySubPageFragmentationMitigations             = 0x00080106, // unknown
+    HvPartitionPropertyMigrationDirtyPageCount                     = 0x00080107, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, count (inferred)
+    HvPartitionPropertyMigrationEpoch                              = 0x00080108, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a> (inferred)
+    HvPartitionPropertyMigrationBundleCount                        = 0x00080109, // q: <a href="ulong64" title="typedef unsigned __int64 ULONG64;">ULONG64</a>, count (inferred)
+    HvPartitionVirtualizationHostPropertiesMax                     = 0x0008010A,
+
+    HvPartitionExtendedPropertiesMin                               = 0x00090000,
+    HvPartitionPropertyInheritedDeviceDomainReservedRegions        = 0x00090000, // q: <a href="hv_partition_property_device_domain_reserved_regions" title="typedef struct _HV_PARTITION_PROPERTY_DEVICE_DOMAIN_RESERVED_REGIONS // name inferred&#10;{&#10;    ULONG64 RegionSizeInPages; // inferred&#10;    ULONG RegionBitmap[16]; // inferred, one bit for each of 512 regions&#10;} HV_PARTITION_PROPERTY_DEVICE_DOMAIN_RESERVED_REGIONS, *PHV_PARTITION_PROPERTY_DEVICE_DOMAIN_RESERVED_REGIONS;">HV_PARTITION_PROPERTY_DEVICE_DOMAIN_RESERVED_REGIONS</a>
+    HvPartitionPropertyTdMrConfigId                                = 0x00090001, // s: <a href="uchar" title="typedef unsigned char UCHAR;">UCHAR</a>[48], TDX MRCONFIGID (x64)
+    HvPartitionPropertyTdMrOwner                                   = 0x00090002, // s: <a href="uchar" title="typedef unsigned char UCHAR;">UCHAR</a>[48], TDX MROWNER (x64)
+    HvPartitionPropertyTdMrOwnerConfig                             = 0x00090003, // s: <a href="uchar" title="typedef unsigned char UCHAR;">UCHAR</a>[48], TDX MROWNERCONFIG (x64)
+    HvPartitionPropertyVNUMATopologyConfig                         = 0x00090004, // unknown
+    HvPartitionPropertyRootVpSharedPages                           = 0x00090005, // q: <a href="hv_partition_property_root_vp_shared_pages" title="typedef struct _HV_PARTITION_PROPERTY_ROOT_VP_SHARED_PAGES // name inferred&#10;{&#10;    ULONG Unknown0; // always zero&#10;    ULONG Reserved;&#10;    ULONG64 PageAddress0; // inferred&#10;    ULONG64 PageAddress1; // inferred&#10;} HV_PARTITION_PROPERTY_ROOT_VP_SHARED_PAGES, *PHV_PARTITION_PROPERTY_ROOT_VP_SHARED_PAGES;">HV_PARTITION_PROPERTY_ROOT_VP_SHARED_PAGES</a>, the argument is the <a href="hv_vp_index" title="typedef ULONG HV_VP_INDEX, *PHV_VP_INDEX;">HV_VP_INDEX</a>
+    HvPartitionPropertyExRootProcessorFeaturesExperimental         = 0x00090006, // unknown
+    HvPartitionPropertyVmmCapabilities                             = 0x00090007, // q: <a href="hv_partition_property_vmm_capabilities" title="typedef struct _HV_PARTITION_PROPERTY_VMM_CAPABILITIES&#10;{&#10;    USHORT BankCount;&#10;    USHORT Reserved[3];&#10;    union&#10;    {&#10;        ULONG64 AsUINT64[1];&#10;        struct&#10;        {&#10;            ULONG64 MapGpaPreserveAdjustable : 1;&#10;            ULONG64 VmmCanProvideOverlayGpfn : 1;&#10;            ULONG64 VpAffinityProperty : 1;&#10;            ULONG64 VmmCanProvideGicOverlayLocations : 1; // ARM64&#10;            ULONG64 AssignableSyntheticProcFeatures : 1;&#10;            ULONG64 Reserved5 : 1;&#10;            ULONG64 VmmEnableIntegratedScheduler : 1;&#10;            ULONG64 Reserved0 : 57;&#10;        } DUMMYSTRUCTNAME;&#10;    } DUMMYUNIONNAME;&#10;} HV_PARTITION_PROPERTY_VMM_CAPABILITIES, *PHV_PARTITION_PROPERTY_VMM_CAPABILITIES;">HV_PARTITION_PROPERTY_VMM_CAPABILITIES</a>
+    HvPartitionPropertyCompletePartitionIntercept                  = 0x00090008, // unknown
+    HvPartitionPropertyAssignableSyntheticProcFeatures             = 0x00090009, // q: <a href="hv_partition_property_assignable_synthetic_processor_features" title="typedef struct _HV_PARTITION_PROPERTY_ASSIGNABLE_SYNTHETIC_PROCESSOR_FEATURES // name inferred&#10;{&#10;    USHORT BankCount;&#10;    USHORT Reserved[3];&#10;    HV_PARTITION_SYNTHETIC_PROCESSOR_FEATURES Banks[1];&#10;} HV_PARTITION_PROPERTY_ASSIGNABLE_SYNTHETIC_PROCESSOR_FEATURES, *PHV_PARTITION_PROPERTY_ASSIGNABLE_SYNTHETIC_PROCESSOR_FEATURES;">HV_PARTITION_PROPERTY_ASSIGNABLE_SYNTHETIC_PROCESSOR_FEATURES</a>
+    HvPartitionPropertyReserved9000A                               = 0x0009000A, // unknown
+    HvPartitionPropertyReserved9000B                               = 0x0009000B, // unknown
+    HvPartitionPropertyMigrationTdInfoHash                         = 0x0009000C, // unknown
+    HvPartitionPropertyMigrationTdBindingSlot                      = 0x0009000D, // unknown
+    HvPartitionPropertyDisabledProcessorFeaturesEx                 = 0x0009000E, // unknown
+    HvPartitionPropertyRootProcessorFeaturesEx                     = 0x0009000F, // unknown
+    HvPartitionPropertyEnabledProcessorFeaturesEx                  = 0x00090010, // unknown
+    HvPartitionPropertyPmuEventTypes                               = 0x00090011, // unknown
+    HvPartitionPropertyTdComprehensiveConfigure                    = 0x00090012, // unknown
+    HvPartitionPropertyServTdExt                                   = 0x00090013, // unknown
+    HvPartitionPropertyArchPmuParameters                           = 0x00090014, // unknown
+    HvPartitionPropertyArchPmuEventMasks                           = 0x00090015, // unknown
+    HvPartitionExtendedPropertiesMax                               = 0x00090016,
+
+    HvPartitionPropertyExtendedPropertyMax                         = 0x000A0000,
+    HvPartitionPropertyMax                                         = 0x000A0000,
+
+    HvPartitionVpPropertyMin                                       = 0x10000000,
+    HvPartitionVpPropertySchedulingMin                             = 0x10001000,
+    HvPartitionVpPropertySchedulingAffinitySet                     = 0x10001000, // unknown
+    HvPartitionVpPropertySchedulingMax                             = 0x10001001,
+    HvPartitionVpPropertyMax                                       = 0x10001001,
 } HV_PARTITION_PROPERTY_CODE, *PHV_PARTITION_PROPERTY_CODE;
 </span><span class="ntdoc-code-footer language-cpp">
 #endif
-</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/1283ddc8b2980fb4717a001438a8580987322fb6/phnt/include/nthv.h#L6009">View code on GitHub</a></span></code></pre></div>
+</span><span class="ntdoc-code-links"><hr><a target="_blank" href="https://github.com/winsiderss/systeminformer/blob/0a57c888923fabcd6d990075919c0e68fe1fadc6/phnt/include/nthv.h#L6039">View code on GitHub</a></span></code></pre></div>
 </div>
 <div class="ntdoc-descriptions">
 <div class="ntdoc-description-title">
